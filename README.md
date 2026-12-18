@@ -54,7 +54,7 @@ Needs Node 22.18 or newer. No database server and no key.
 
 ```bash
 npm ci
-npm test              # 78 tests, on a Postgres that runs inside Node
+npm test              # 83 tests, on a Postgres that runs inside Node
 npm run ingest        # fetch the documents, cut and embed them (downloads two models, about 60 MB, once)
 npm run eval          # score the first set; add `-- --set held-out` for the second
 npm run dev           # http://localhost:3000
@@ -88,6 +88,8 @@ Everything is fetched before anything is written. If one document cannot be fetc
 
 With no `DATABASE_URL` secret, the workflow says so and stops.
 
+After scoring, the workflow sends the figures to [platform](https://github.com/mitthoma/platform), which keeps every run in order. That is how a score sliding over a month would be seen. It sends from `main` only, a failed run is sent marked as failed, and a report that cannot be sent is a warning, not a failure. It needs a repository variable `PLATFORM_URL` and a secret `PLATFORM_REPORT_TOKEN`. Without them it prints what it would have sent.
+
 ## The pieces
 
 | Where | What |
@@ -112,7 +114,7 @@ The models are [bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5
 - A language model writing the answer, behind the same check.
 - Documents other than my own, starting with public standards on post-quantum cryptography.
 - PDFs.
-- Eval results recorded over time, so a slow slide shows up.
+- A chart of the scores over time. They are recorded; nothing draws them yet.
 
 ## Who writes the code
 

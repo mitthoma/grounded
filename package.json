@@ -18,6 +18,7 @@
     "migrate": "tsx scripts/migrate.ts",
     "ingest": "tsx scripts/ingest.ts",
     "eval": "tsx scripts/eval.ts",
+    "report": "tsx scripts/report.ts",
     "models": "tsx scripts/models.ts",
     "function:size": "tsx scripts/function-size.ts"
   },

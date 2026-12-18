@@ -65,6 +65,16 @@ jobs:
       - if: steps.ready.outputs.yes == 'true'
         name: Score the held-out set
         run: npm run eval -- --set held-out --check
+      # The scores go to the platform, which keeps them in order. Only from main, so a branch's
+      # trial run is never recorded as the real thing. A failed run is sent too, marked as failed.
+      - if: always() && steps.ready.outputs.yes == 'true' && github.ref == 'refs/heads/main'
+        name: Send the scores to the platform
+        env:
+          PLATFORM_URL: ${{ vars.PLATFORM_URL }}
+          PLATFORM_REPORT_TOKEN: ${{ secrets.PLATFORM_REPORT_TOKEN }}
+          # This step has no use for the database.
+          DATABASE_URL: ''
+        run: npm run report -- ${{ job.status == 'success' && '--ok' || '' }}
       - if: always() && steps.ready.outputs.yes == 'true'
         uses: actions/upload-artifact@v4
         with:
