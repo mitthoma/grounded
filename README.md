@@ -6,7 +6,7 @@ That is the whole idea, and the restriction is the point. Most question-answerin
 
 ## Status
 
-First version. It answers from nine documents: the READMEs and notes of my own public projects. It runs with no model key, on two small open models that run on the machine it is on.
+Live at [grounded.mitchell-codes.com](https://grounded.mitchell-codes.com). It answers from nine documents: the READMEs and notes of my own public projects. It runs with no model key, on two small open models that run on the machine it is on, including the deployed one.
 
 A language model that writes answers in its own words is not wired in yet. When it is, it has to pass the same check and beat the numbers below.
 
@@ -45,7 +45,7 @@ CI runs both sets on every pull request and fails if a figure falls under its fl
 - **It does not write.** An answer is one to three quoted sentences. It will not summarise, combine two passages into one thought, or answer "how many" by counting.
 - **It can quote the wrong sentence.** Every quote is real. Whether it answers the question is what the table above measures, and the answer is "usually".
 - **It only knows Markdown.** No PDFs, no web pages yet.
-- **The deployed site searches by words only.** The two models and their runtime are several hundred megabytes, more than a serverless function may hold. A production build leaves them out and the page says so. They run in CI and on a laptop.
+- **The first question after a quiet spell is slower.** The deployed function carries both models, and one that has not run for a while has to load them. That took 0.6 seconds the one time it was measured. The page asks for the loading when it opens, so it is usually done before a question is typed.
 - **"Declined" is a judgement about words.** A question phrased entirely in words the documents use, about something they never address, will get a confident wrong quote.
 
 ## Run it
@@ -54,7 +54,7 @@ Needs Node 22.18 or newer. No database server and no key.
 
 ```bash
 npm ci
-npm test              # 72 tests, on a Postgres that runs inside Node
+npm test              # 83 tests, on a Postgres that runs inside Node
 npm run ingest        # fetch the documents, cut and embed them (downloads two models, about 60 MB, once)
 npm run eval          # score the first set; add `-- --set held-out` for the second
 npm run dev           # http://localhost:3000
@@ -64,11 +64,21 @@ With no `DATABASE_URL`, the scripts and `npm run dev` keep a local database in `
 
 ## Deploy it
 
-1. Import this repo into Vercel as a new project. Leave every build setting alone.
+1. Import this repo into Vercel as a new project. Leave every build setting alone: `vercel.json` names the build command.
 2. Attach a Postgres that has pgvector. Neon does, and its Vercel integration sets `DATABASE_URL`.
 3. Save the same database address as a repository secret named `DATABASE_URL`, then run the "Refresh the live database" workflow once from the Actions tab. It creates the tables, fetches the documents, and scores the result.
 
 Until step 2 is done, every API route answers 503 and says no database is connected.
+
+### How the models fit in a function
+
+As installed, the model runtime is 548 MB. A serverless function may be 250. Most of the 548 is GPU libraries and builds for other platforms.
+
+`npm run build:function` downloads the two models if they are not on disk, builds, deletes everything from the runtime except the two files 64-bit Linux loads, and copies the models in beside it. The function comes to 122 MB, and the build fails if it goes over 200.
+
+A model that is already on disk is loaded without touching the network, so the function does not depend on the model hub being up. `GET /api/models` says which search a deployment has.
+
+The plain `npm run build` leaves the runtime out. That build is 2.8 MB and searches by words alone.
 
 ## Keeping it current
 
@@ -85,7 +95,7 @@ After scoring, the workflow sends the figures to [platform](https://github.com/m
 | Where | What |
 |---|---|
 | `engine/` | Everything that decides an answer. Plain TypeScript, no framework, all of it under test. |
-| `server/` | Three routes: ask (a stream), the list of documents, health. A small per-address limit on questions. |
+| `server/` | Four routes: ask (a stream), the list of documents, health, and which search this deployment has. A small per-address limit on questions. |
 | `app/` | One Nuxt page. |
 | `db/migrations/` | Two tables: sources and passages. |
 | `corpus/sources.json` | What may be quoted, who published it, and on what terms. |
@@ -95,7 +105,7 @@ The models are [bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5
 
 ## Not verified
 
-- **Nothing has been deployed.** The production build was run here with no database, and answered 503 as intended. It has not run on Vercel or against Neon.
+- **The function's read-only disk, on a laptop.** The built function was run with the network cut off and loaded both models. Whether it copes with a disk it cannot write to was only shown on Vercel itself, where it does.
 - **Real Postgres.** On a laptop the tests use Postgres compiled to run inside Node, with the real pgvector. CI runs them against a real server. If CI is red, that is the first place to look.
 - **Load.** One question takes about half a second on a two-core machine with both models, most of it the reordering step, and a few milliseconds by words alone. Nobody has asked it a hundred at once.
 
@@ -104,7 +114,6 @@ The models are [bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5
 - A language model writing the answer, behind the same check.
 - Documents other than my own, starting with public standards on post-quantum cryptography.
 - PDFs.
-- The models running in the deployed function.
 - A chart of the scores over time. They are recorded; nothing draws them yet.
 
 ## Who writes the code

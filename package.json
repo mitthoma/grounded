@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "nuxt dev",
     "build": "nuxt build",
+    "build:function": "npm run models && GROUNDED_MODELS=function NITRO_PRESET=vercel nuxt build && npm run function:size",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "test": "node --experimental-vm-modules --no-warnings node_modules/jest/bin/jest.js",
@@ -17,7 +18,9 @@
     "migrate": "tsx scripts/migrate.ts",
     "ingest": "tsx scripts/ingest.ts",
     "eval": "tsx scripts/eval.ts",
-    "report": "tsx scripts/report.ts"
+    "report": "tsx scripts/report.ts",
+    "models": "tsx scripts/models.ts",
+    "function:size": "tsx scripts/function-size.ts"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "^5.3.1",

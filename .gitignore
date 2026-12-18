@@ -8,3 +8,4 @@ dist
 .cache
 coverage
 eval-result*.json
+.vercel
