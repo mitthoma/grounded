@@ -1,0 +1,65 @@
+name: Nightshift
+
+# Starts one coding agent on one issue. The work itself is defined in
+# mitthoma/nightshift; this file only says when to run and what this repo
+# allows.
+#
+# An agent only picks up an issue that the repository owner wrote and labeled
+# "nightshift". It opens a pull request. It cannot merge.
+
+on:
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Issue number. Leave blank for the oldest approved issue.
+        type: string
+        required: false
+      model:
+        description: Model for the agent. Leave blank for the default.
+        type: string
+        required: false
+  schedule:
+    - cron: "41 7 * * *" # 07:41 UTC, a little before 2am in Nashville
+
+permissions: {}
+
+concurrency:
+  group: nightshift-${{ inputs.issue || 'next' }}
+  cancel-in-progress: false
+
+jobs:
+  run:
+    uses: mitthoma/nightshift/.github/workflows/run.yml@main
+    # The most the called jobs may ask for. Each one asks for less.
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+      id-token: write
+    with:
+      issue: ${{ inputs.issue }}
+      model: ${{ inputs.model }}
+      max_budget_usd: "5"
+      monthly_cap_usd: "50"
+      # The tests bring their own Postgres, so the agent job needs no database and no network to run them.
+      checks: |
+        npm run typecheck
+        npm test
+        npm run build
+      # An agent may not change the rules it works under, the questions it is
+      # measured on, the bar it has to clear, or what may be quoted.
+      protected_paths: |
+        .github/
+        AGENTS.md
+        evals/held-out.json
+        evals/floor.json
+        corpus/sources.json
+      # Identifiers for Anthropic workload identity federation. Not secrets.
+      # The rule is per repository: it only accepts this repo's main branch,
+      # so it is read from a repository variable and nothing runs until that
+      # is set.
+      federation_rule_id: ${{ vars.NIGHTSHIFT_FEDERATION_RULE_ID }}
+      organization_id: 55d4bfce-f4a3-4ef0-8ea9-a84a23cbdcfd
+      service_account_id: svac_011xsv5p7u1hEUhszqaVoSGw
+      workspace_id: wrkspc_011phFUNWjSXPt4GHTESpML1
