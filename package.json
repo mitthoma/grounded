@@ -16,7 +16,8 @@
     "typecheck": "tsc -p tsconfig.engine.json && tsc -p tsconfig.test.json && nuxt typecheck",
     "migrate": "tsx scripts/migrate.ts",
     "ingest": "tsx scripts/ingest.ts",
-    "eval": "tsx scripts/eval.ts"
+    "eval": "tsx scripts/eval.ts",
+    "report": "tsx scripts/report.ts"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "^5.3.1",
