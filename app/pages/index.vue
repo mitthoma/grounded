@@ -98,6 +98,8 @@ async function ask(text = question.value) {
 // Opening a link with a question in it asks that question. This also covers
 // a form sent before the page's script was ready, which lands here the same way.
 onMounted(() => {
+  // Loads the two models on the server while the question is being typed. The answer is not needed here.
+  fetch('/api/models').catch(() => {});
   const linked = new URLSearchParams(window.location.search).get('question');
   if (linked) ask(linked.slice(0, 400));
 });

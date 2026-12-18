@@ -6,6 +6,8 @@
 // passages the search already picked, so the cost stays small. Like the
 // sentence model it runs on this machine, with no key.
 
+import { withModel } from './models';
+
 export const RERANK_MODEL = 'Xenova/ms-marco-MiniLM-L-6-v2';
 
 export interface Reranker {
@@ -22,9 +24,9 @@ export function localReranker(): Reranker {
     name: RERANK_MODEL,
     async score(question, passages) {
       if (passages.length === 0) return [];
-      loading ??= import('@huggingface/transformers').then(async ({ AutoModelForSequenceClassification, AutoTokenizer }) => {
-        const tokenizer = await AutoTokenizer.from_pretrained(RERANK_MODEL);
-        const model = await AutoModelForSequenceClassification.from_pretrained(RERANK_MODEL, { dtype: 'q8' });
+      loading ??= withModel(RERANK_MODEL, async ({ AutoModelForSequenceClassification, AutoTokenizer }, options) => {
+        const tokenizer = await AutoTokenizer.from_pretrained(RERANK_MODEL, { local_files_only: options.local_files_only });
+        const model = await AutoModelForSequenceClassification.from_pretrained(RERANK_MODEL, options);
         return { tokenize: tokenizer as unknown as Loaded['tokenize'], model: model as unknown as Loaded['model'] };
       });
       const { tokenize, model } = await loading.catch((err) => {

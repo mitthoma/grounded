@@ -82,6 +82,8 @@ jobs:
       # Fails if a figure is under its floor in evals/floor.json.
       - run: npm run eval -- --check
       - run: npm run eval -- --set held-out --check
+      # What Vercel runs: the build with both models packed in. Fails if it is over the size a function may be.
+      - run: npm run build:function
       - uses: actions/upload-artifact@v4
         if: always()
         with:

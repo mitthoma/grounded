@@ -1,11 +1,13 @@
 // Stands in for the model runtime, and for the in-process database that only
 // `nuxt dev` uses, in a deployment that carries neither.
 //
-// The runtime and its models are several hundred megabytes, more than a
-// serverless function may hold. A production build swaps this file in, the
-// engine's attempt to load a model fails cleanly, and the search runs on
-// words alone and says so. Set GROUNDED_MODELS=local at build time to keep
-// the real runtime, for a server with room for it.
+// A plain production build swaps this file in for the runtime. The engine's
+// attempt to load a model then fails cleanly, and the search runs on words
+// alone and says so. `npm run build:function` keeps the real runtime and
+// packs the models in with it. See nuxt.config.ts.
+
+/** The real runtime says here where its downloaded models are. This one has none. */
+export const env: { cacheDir: string | null } = { cacheDir: null };
 
 const missing = (..._args: unknown[]): Promise<never> => Promise.reject(new Error('The models are not part of this deployment.'));
 
