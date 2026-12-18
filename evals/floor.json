@@ -1,0 +1,14 @@
+{
+  "questions": {
+    "recallAt1": 0.9,
+    "recallAt5": 0.95,
+    "answered": 0.95,
+    "citationPrecision": 0.85,
+    "grounded": 1,
+    "declinedWhenItShould": 0.9
+  },
+  "held-out": {
+    "recallAt5": 0.8,
+    "grounded": 1
+  }
+}

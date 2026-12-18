@@ -1,0 +1,474 @@
+[
+ {
+  "id": "platform-cache",
+  "question": "How long can a browser hold on to an answer from the platform API?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "platform/README.md",
+    "heading": "How long an answer is kept"
+   }
+  ]
+ },
+ {
+  "id": "platform-aws-cost",
+  "question": "Roughly what would the platform cost per month on AWS?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "platform/README.md",
+    "heading": "What it costs"
+   }
+  ]
+ },
+ {
+  "id": "platform-free",
+  "question": "How can I deploy the platform without paying anything?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "platform/README.md",
+    "heading": "Deploy it for nothing"
+   }
+  ]
+ },
+ {
+  "id": "platform-routes",
+  "question": "Which read addresses does the platform API offer?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "platform/README.md",
+    "heading": "The API"
+   }
+  ]
+ },
+ {
+  "id": "platform-changes",
+  "question": "Does the platform store when a site switched, or work it out?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "platform/README.md",
+    "heading": "The shape"
+   }
+  ]
+ },
+ {
+  "id": "platform-unverified",
+  "question": "What about the platform has not been verified?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "platform/README.md",
+    "heading": "Not verified"
+   }
+  ]
+ },
+ {
+  "id": "platform-write",
+  "question": "What is needed to save a scan to the platform?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "platform/README.md",
+    "heading": "The API"
+   }
+  ]
+ },
+ {
+  "id": "tracker-method",
+  "question": "How does the tracker decide whether a website supports post-quantum key exchange?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "pq-tracker/README.md",
+    "heading": "What it does"
+   },
+   {
+    "source": "pq-tracker/AGENTS.md",
+    "heading": "What this is"
+   }
+  ]
+ },
+ {
+  "id": "tracker-limits",
+  "question": "What are the limits of what the tracker tests?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "pq-tracker/README.md",
+    "heading": "What it does not do"
+   }
+  ]
+ },
+ {
+  "id": "tracker-unreachable",
+  "question": "What happens when many sites cannot be reached during a scan?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "pq-tracker/README.md",
+    "heading": "How the data gets here"
+   }
+  ]
+ },
+ {
+  "id": "tracker-node",
+  "question": "Which version of Node does the tracker need, and why?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "pq-tracker/README.md",
+    "heading": "Run it"
+   }
+  ]
+ },
+ {
+  "id": "tracker-list",
+  "question": "How is the list of tracked organizations put together?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "pq-tracker/README.md",
+    "heading": "Changing the list"
+   }
+  ]
+ },
+ {
+  "id": "tracker-authors",
+  "question": "Who writes the tracker's code?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "pq-tracker/README.md",
+    "heading": "Who writes the code"
+   }
+  ]
+ },
+ {
+  "id": "tracker-bigger",
+  "question": "Where can I see post-quantum adoption across millions of sites instead of a short list?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "pq-tracker/README.md",
+    "heading": "Bigger pictures"
+   }
+  ]
+ },
+ {
+  "id": "agents-rules",
+  "question": "What rules does a coding agent have to follow in the tracker repository?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "pq-tracker/AGENTS.md",
+    "heading": "Rules"
+   }
+  ]
+ },
+ {
+  "id": "agents-pr",
+  "question": "What should an agent say in the text of its pull request?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "pq-tracker/AGENTS.md",
+    "heading": "Pull request text"
+   }
+  ]
+ },
+ {
+  "id": "nightshift-jobs",
+  "question": "What are the three jobs in a nightshift run and what can each one do?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "nightshift/README.md",
+    "heading": "How a run works"
+   }
+  ]
+ },
+ {
+  "id": "nightshift-instructions",
+  "question": "Who is able to give a nightshift agent its instructions?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "nightshift/README.md",
+    "heading": "Who can give an agent instructions"
+   },
+   {
+    "source": "nightshift/docs/security.md",
+    "heading": "The rules"
+   }
+  ]
+ },
+ {
+  "id": "nightshift-key",
+  "question": "How does the agent job reach the model without a stored API key?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "nightshift/README.md",
+    "heading": "No stored API key"
+   }
+  ]
+ },
+ {
+  "id": "nightshift-ledger",
+  "question": "What does the debt ledger measure for each run?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "nightshift/README.md",
+    "heading": "The debt ledger"
+   }
+  ]
+ },
+ {
+  "id": "nightshift-as-is",
+  "question": "What does merged as-is mean on the scoreboard?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "nightshift/README.md",
+    "heading": "Scoreboard"
+   }
+  ]
+ },
+ {
+  "id": "nightshift-target",
+  "question": "What does a repository need before nightshift can work on it?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "nightshift/README.md",
+    "heading": "Use it on a repo"
+   }
+  ]
+ },
+ {
+  "id": "nightshift-gaps",
+  "question": "Where is nightshift not locked down?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "nightshift/docs/security.md",
+    "heading": "Where it is not locked down"
+   },
+   {
+    "source": "nightshift/README.md",
+    "heading": "What this does not protect against"
+   },
+   {
+    "source": "nightshift/docs/aws.md",
+    "heading": "What it does not fix yet"
+   }
+  ]
+ },
+ {
+  "id": "nightshift-report",
+  "question": "What should I do if I find a security hole in nightshift?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "nightshift/docs/security.md",
+    "heading": "If you find a hole"
+   }
+  ]
+ },
+ {
+  "id": "nightshift-aws-cost",
+  "question": "What does it cost to run the nightshift starter on AWS?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "nightshift/docs/aws.md",
+    "heading": "The starter > What it costs"
+   }
+  ]
+ },
+ {
+  "id": "nightshift-teardown",
+  "question": "How do I take the nightshift AWS pieces down again?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "nightshift/docs/aws.md",
+    "heading": "Taking it down"
+   }
+  ]
+ },
+ {
+  "id": "dc-water",
+  "question": "Why does the data center site have no measure of water use?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "datacentersnearme/README.md",
+    "heading": "Where the data comes from"
+   }
+  ]
+ },
+ {
+  "id": "dc-fair",
+  "question": "How are counties with data centers compared fairly against counties without?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "datacentersnearme/README.md",
+    "heading": "Counties with data centers"
+   }
+  ]
+ },
+ {
+  "id": "dc-refresh",
+  "question": "How often is the list of data centers refreshed?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "datacentersnearme/README.md",
+    "heading": "How the data stays current"
+   }
+  ]
+ },
+ {
+  "id": "dc-limits",
+  "question": "What can the data center site not tell me?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "datacentersnearme/README.md",
+    "heading": "What it does not tell you"
+   }
+  ]
+ },
+ {
+  "id": "dc-link",
+  "question": "How is a comparison saved or shared?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "datacentersnearme/README.md",
+    "heading": "How a comparison works"
+   }
+  ]
+ },
+ {
+  "id": "audit-question",
+  "question": "What question does the agent access audit answer about a repository?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "agent-access-audit/README.md"
+   }
+  ]
+ },
+ {
+  "id": "audit-limits",
+  "question": "What does the agent access audit not do?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "agent-access-audit/README.md",
+    "heading": "What it does not do"
+   }
+  ]
+ },
+ {
+  "id": "audit-agents",
+  "question": "Which coding agents does the audit recognise?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "agent-access-audit/README.md",
+    "heading": "What it knows about"
+   }
+  ]
+ },
+ {
+  "id": "study-list",
+  "question": "How were the projects in the first study list picked?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "agent-access-audit/study/README.md",
+    "heading": "The first list"
+   }
+  ]
+ },
+ {
+  "id": "study-rules",
+  "question": "What are the rules for publishing anything from the study?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "agent-access-audit/study/README.md",
+    "heading": "Rules for publishing"
+   }
+  ]
+ },
+ {
+  "id": "study-changes",
+  "question": "What did running the audit on real projects change in the tool?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "agent-access-audit/study/README.md",
+    "heading": "What the first run changed"
+   }
+  ]
+ },
+ {
+  "id": "off-france",
+  "question": "What is the capital of France?",
+  "answerable": false
+ },
+ {
+  "id": "off-bread",
+  "question": "How do I keep a sourdough starter alive?",
+  "answerable": false
+ },
+ {
+  "id": "off-weather",
+  "question": "What will the weather be in Nashville tomorrow?",
+  "answerable": false
+ },
+ {
+  "id": "off-worldcup",
+  "question": "Who won the 2022 World Cup?",
+  "answerable": false
+ },
+ {
+  "id": "off-tesla",
+  "question": "How much does a Tesla Model 3 cost?",
+  "answerable": false
+ },
+ {
+  "id": "near-sla",
+  "question": "What uptime does the tracker guarantee in its service level agreement?",
+  "answerable": false
+ },
+ {
+  "id": "near-team",
+  "question": "How many employees work on nightshift?",
+  "answerable": false
+ },
+ {
+  "id": "near-gpu",
+  "question": "Which GPU does the platform run its models on?",
+  "answerable": false
+ },
+ {
+  "id": "near-price",
+  "question": "How much does a paid subscription to the data center site cost?",
+  "answerable": false
+ },
+ {
+  "id": "near-windows",
+  "question": "How do I install the agent access audit on Windows 95?",
+  "answerable": false
+ }
+]

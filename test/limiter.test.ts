@@ -1,0 +1,34 @@
+import { limiter } from '../server/utils/limiter';
+
+describe('limiter', () => {
+  test('allows up to the limit inside the window, then refuses until the window moves on', () => {
+    const l = limiter(3, 1000);
+    expect([l.allow('a', 0), l.allow('a', 10), l.allow('a', 20), l.allow('a', 30)]).toEqual([true, true, true, false]);
+    expect(l.allow('a', 999)).toBe(false);
+    expect(l.allow('a', 1001)).toBe(true); // the first one has aged out
+    expect(l.allow('a', 1002)).toBe(false);
+  });
+
+  test('each caller is counted alone', () => {
+    const l = limiter(1, 1000);
+    expect(l.allow('a', 0)).toBe(true);
+    expect(l.allow('b', 0)).toBe(true);
+    expect(l.allow('a', 1)).toBe(false);
+  });
+
+  test('a refused call does not extend the wait', () => {
+    const l = limiter(1, 1000);
+    l.allow('a', 0);
+    for (let t = 100; t < 1000; t += 100) expect(l.allow('a', t)).toBe(false);
+    expect(l.allow('a', 1000)).toBe(true);
+  });
+
+  test('the oldest callers are forgotten once there are too many to remember', () => {
+    const l = limiter(1, 1000, 2);
+    l.allow('a', 0);
+    l.allow('b', 1);
+    l.allow('c', 2); // pushes "a" out
+    expect(l.allow('a', 3)).toBe(true);
+    expect(l.allow('c', 4)).toBe(false);
+  });
+});

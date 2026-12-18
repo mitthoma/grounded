@@ -1,0 +1,74 @@
+[
+  {
+    "id": "platform/README.md",
+    "title": "platform: one database and one API behind the suite",
+    "publisher": "Mitchell Thomas",
+    "url": "https://github.com/mitthoma/platform/blob/main/README.md",
+    "fetch": "https://raw.githubusercontent.com/mitthoma/platform/main/README.md",
+    "license": "Written by Mitchell Thomas, who also runs this site. The repository carries no open licence."
+  },
+  {
+    "id": "pq-tracker/README.md",
+    "title": "Post-quantum tracker",
+    "publisher": "Mitchell Thomas",
+    "url": "https://github.com/mitthoma/pq-tracker/blob/main/README.md",
+    "fetch": "https://raw.githubusercontent.com/mitthoma/pq-tracker/main/README.md",
+    "license": "Written by Mitchell Thomas, who also runs this site. The repository carries no open licence."
+  },
+  {
+    "id": "pq-tracker/AGENTS.md",
+    "title": "Post-quantum tracker: instructions for coding agents",
+    "publisher": "Mitchell Thomas",
+    "url": "https://github.com/mitthoma/pq-tracker/blob/main/AGENTS.md",
+    "fetch": "https://raw.githubusercontent.com/mitthoma/pq-tracker/main/AGENTS.md",
+    "license": "Written by Mitchell Thomas, who also runs this site. The repository carries no open licence."
+  },
+  {
+    "id": "nightshift/README.md",
+    "title": "nightshift: one agent, one issue, one pull request",
+    "publisher": "Mitchell Thomas",
+    "url": "https://github.com/mitthoma/nightshift/blob/main/README.md",
+    "fetch": "https://raw.githubusercontent.com/mitthoma/nightshift/main/README.md",
+    "license": "Written by Mitchell Thomas, who also runs this site. The repository carries no open licence."
+  },
+  {
+    "id": "nightshift/docs/security.md",
+    "title": "nightshift: security model",
+    "publisher": "Mitchell Thomas",
+    "url": "https://github.com/mitthoma/nightshift/blob/main/docs/security.md",
+    "fetch": "https://raw.githubusercontent.com/mitthoma/nightshift/main/docs/security.md",
+    "license": "Written by Mitchell Thomas, who also runs this site. The repository carries no open licence."
+  },
+  {
+    "id": "nightshift/docs/aws.md",
+    "title": "nightshift: running on AWS",
+    "publisher": "Mitchell Thomas",
+    "url": "https://github.com/mitthoma/nightshift/blob/main/docs/aws.md",
+    "fetch": "https://raw.githubusercontent.com/mitthoma/nightshift/main/docs/aws.md",
+    "license": "Written by Mitchell Thomas, who also runs this site. The repository carries no open licence."
+  },
+  {
+    "id": "datacentersnearme/README.md",
+    "title": "Data Centers Near Me",
+    "publisher": "Mitchell Thomas",
+    "url": "https://github.com/mitthoma/datacentersnearme/blob/main/README.md",
+    "fetch": "https://raw.githubusercontent.com/mitthoma/datacentersnearme/main/README.md",
+    "license": "Written by Mitchell Thomas, who also runs this site. The repository carries no open licence."
+  },
+  {
+    "id": "agent-access-audit/README.md",
+    "title": "Agent access audit",
+    "publisher": "Mitchell Thomas",
+    "url": "https://github.com/mitthoma/agent-access-audit/blob/main/README.md",
+    "fetch": "https://raw.githubusercontent.com/mitthoma/agent-access-audit/main/README.md",
+    "license": "Written by Mitchell Thomas, who also runs this site. The repository carries no open licence."
+  },
+  {
+    "id": "agent-access-audit/study/README.md",
+    "title": "Agent access audit: the study method",
+    "publisher": "Mitchell Thomas",
+    "url": "https://github.com/mitthoma/agent-access-audit/blob/main/study/README.md",
+    "fetch": "https://raw.githubusercontent.com/mitthoma/agent-access-audit/main/study/README.md",
+    "license": "Written by Mitchell Thomas, who also runs this site. The repository carries no open licence."
+  }
+]
