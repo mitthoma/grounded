@@ -19,6 +19,8 @@ function sizeOf(at: string): number {
 
 if (!fs.existsSync(dir)) throw new Error(`${dir} does not exist. Build it first with \`npm run build:function\`.`);
 const needed = [
+  // Written by the host's own build step. Without it the host does not see a build at all.
+  '../../config.json',
   'node_modules/onnxruntime-node/bin/napi-v6/linux/x64/onnxruntime_binding.node',
   'node_modules/onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime.so.1',
   'node_modules/@huggingface/transformers/.cache/Xenova/bge-small-en-v1.5/onnx/model_quantized.onnx',

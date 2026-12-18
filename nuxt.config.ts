@@ -76,12 +76,16 @@ export default defineNuxtConfig({
     alias: Object.fromEntries(leftOut.map((name) => [name, standIn])),
     // When the real runtime is kept, it is loaded from node_modules at run time rather than bundled.
     externals: withModels ? { external: ['@huggingface/transformers', 'onnxruntime-node', 'sharp'] } : {},
-    hooks: {
-      compiled(nitro) {
-        if (mode !== 'function') return;
+  },
+  hooks: {
+    // Added as one more listener. Setting `nitro.hooks.compiled` instead would replace the
+    // host preset's own, which is the step that writes the files the host deploys from.
+    'nitro:init'(nitro) {
+      if (mode !== 'function') return;
+      nitro.hooks.hook('compiled', () => {
         keepOnlyLinuxCpu(nitro.options.output.serverDir);
         packModels(nitro.options.output.serverDir);
-      },
+      });
     },
   },
 });
