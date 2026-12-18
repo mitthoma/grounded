@@ -5,6 +5,8 @@
 // is a small open sentence model (384 numbers per text), downloaded once from
 // the Hugging Face hub and then cached.
 
+import { withModel } from './models';
+
 export const DIMENSIONS = 384;
 export const MODEL = 'Xenova/bge-small-en-v1.5';
 /** This model was trained with questions carrying this lead-in, and passages carrying none. */
@@ -24,7 +26,7 @@ export function localModel(): Embedder {
     name: MODEL,
     async embed(texts, kind) {
       if (texts.length === 0) return [];
-      loading ??= import('@huggingface/transformers').then(({ pipeline }) => pipeline('feature-extraction', MODEL, { dtype: 'q8' }) as unknown as Extractor);
+      loading ??= withModel(MODEL, ({ pipeline }, options) => pipeline('feature-extraction', MODEL, options) as unknown as Promise<Extractor>);
       const extract = await loading.catch((err) => {
         loading = undefined; // so the next call tries again instead of failing forever
         throw err;
