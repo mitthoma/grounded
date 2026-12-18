@@ -1,0 +1,235 @@
+[
+ {
+  "id": "h-platform-unbuilt",
+  "question": "What has not been built yet in the platform?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "platform/README.md",
+    "heading": "Not built yet"
+   }
+  ]
+ },
+ {
+  "id": "h-platform-run",
+  "question": "What do I need installed to run the platform on my own machine?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "platform/README.md",
+    "heading": "Run it"
+   }
+  ]
+ },
+ {
+  "id": "h-platform-aws",
+  "question": "How is the platform's AWS setup defined, and has it been deployed?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "platform/README.md",
+    "heading": "On AWS"
+   },
+   {
+    "source": "platform/README.md",
+    "heading": "Not verified"
+   }
+  ]
+ },
+ {
+  "id": "h-tracker-facts",
+  "question": "Where do the facts on the tracker site come from?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "pq-tracker/README.md",
+    "heading": "Where the facts come from"
+   }
+  ]
+ },
+ {
+  "id": "h-agents-commands",
+  "question": "Which commands should an agent run in the tracker repository?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "pq-tracker/AGENTS.md",
+    "heading": "Commands"
+   }
+  ]
+ },
+ {
+  "id": "h-nightshift-why",
+  "question": "Why does nightshift exist?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "nightshift/README.md",
+    "heading": "Why"
+   }
+  ]
+ },
+ {
+  "id": "h-nightshift-allowed",
+  "question": "What is a nightshift agent allowed to do, and what is it not?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "nightshift/README.md",
+    "heading": "What an agent can and cannot do"
+   }
+  ]
+ },
+ {
+  "id": "h-aws-starter",
+  "question": "What does the AWS starter do?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "nightshift/docs/aws.md",
+    "heading": "The starter"
+   }
+  ]
+ },
+ {
+  "id": "h-aws-runner-cost",
+  "question": "How is the CodeBuild runner billed?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "nightshift/docs/aws.md",
+    "heading": "The runner > What it costs"
+   }
+  ]
+ },
+ {
+  "id": "h-aws-unverified",
+  "question": "Which parts of the nightshift AWS setup have not been verified?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "nightshift/docs/aws.md",
+    "heading": "Not verified"
+   }
+  ]
+ },
+ {
+  "id": "h-ci-danger",
+  "question": "Why is running an agent in CI on a public repository dangerous?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "nightshift/docs/security.md"
+   },
+   {
+    "source": "agent-access-audit/README.md",
+    "heading": "Why"
+   }
+  ]
+ },
+ {
+  "id": "h-dc-address",
+  "question": "What does the data center site show when I type in an address?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "datacentersnearme/README.md"
+   }
+  ]
+ },
+ {
+  "id": "h-dc-license",
+  "question": "Under what license is the map data available?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "datacentersnearme/README.md",
+    "heading": "Credit"
+   }
+  ]
+ },
+ {
+  "id": "h-audit-report",
+  "question": "What does the audit report for each job that runs an agent?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "agent-access-audit/README.md",
+    "heading": "What it reports"
+   }
+  ]
+ },
+ {
+  "id": "h-audit-run",
+  "question": "How do I run the agent access audit on a repository?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "agent-access-audit/README.md",
+    "heading": "Run it"
+   }
+  ]
+ },
+ {
+  "id": "h-study-search",
+  "question": "How does the study find projects that were not picked by hand?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "agent-access-audit/study/README.md",
+    "heading": "A list that was not hand-picked"
+   }
+  ]
+ },
+ {
+  "id": "h-study-fetch",
+  "question": "What is fetched from each project in the study?",
+  "answerable": true,
+  "expect": [
+   {
+    "source": "agent-access-audit/study/README.md",
+    "heading": "What gets run"
+   }
+  ]
+ },
+ {
+  "id": "h-off-everest",
+  "question": "How tall is Mount Everest?",
+  "answerable": false
+ },
+ {
+  "id": "h-off-water",
+  "question": "At what temperature does water boil in Fahrenheit?",
+  "answerable": false
+ },
+ {
+  "id": "h-off-austen",
+  "question": "Who wrote Pride and Prejudice?",
+  "answerable": false
+ },
+ {
+  "id": "h-near-investors",
+  "question": "Which venture capital firms invested in the platform?",
+  "answerable": false
+ },
+ {
+  "id": "h-near-refund",
+  "question": "What is the refund policy for nightshift?",
+  "answerable": false
+ },
+ {
+  "id": "h-near-stars",
+  "question": "How many stars does the tracker repository have on GitHub?",
+  "answerable": false
+ },
+ {
+  "id": "h-near-android",
+  "question": "Does the data center site have an Android app?",
+  "answerable": false
+ },
+ {
+  "id": "h-near-rust",
+  "question": "Which Rust crates does the audit depend on?",
+  "answerable": false
+ }
+]
