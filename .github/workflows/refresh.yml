@@ -1,0 +1,90 @@
+name: Refresh the live database
+
+# Fetches the documents again, brings the live database in line with them, and
+# scores the result. Does nothing until the DATABASE_URL secret is set.
+
+on:
+  schedule:
+    - cron: '17 8 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - corpus/sources.json
+      - db/migrations/**
+
+permissions:
+  contents: read
+  issues: write
+
+# Two runs writing to one database at once would each undo part of the other.
+concurrency:
+  group: refresh-live
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: Fetch, save and score against the live database
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - id: ready
+        name: Is there a database to refresh?
+        run: |
+          if [ -n "$DATABASE_URL" ]; then
+            echo "yes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::The DATABASE_URL secret is not set, so there is nothing to refresh."
+          fi
+      - if: steps.ready.outputs.yes == 'true'
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - if: steps.ready.outputs.yes == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - if: steps.ready.outputs.yes == 'true'
+        run: npm ci --no-audit --no-fund
+      - if: steps.ready.outputs.yes == 'true'
+        uses: actions/cache@v4
+        with:
+          path: node_modules/@huggingface/transformers/.cache
+          key: models-bge-small-en-v1.5-ms-marco-MiniLM-L-6-v2
+      # Everything is fetched before anything is written. One failed fetch leaves the database as it was.
+      - if: steps.ready.outputs.yes == 'true'
+        name: Fetch and save
+        run: npm run ingest
+      # The same two sets CI scores, this time against what the live site searches.
+      - if: steps.ready.outputs.yes == 'true'
+        name: Score the first set
+        run: npm run eval -- --check
+      - if: steps.ready.outputs.yes == 'true'
+        name: Score the held-out set
+        run: npm run eval -- --set held-out --check
+      - if: always() && steps.ready.outputs.yes == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-eval-results
+          path: eval-result*.json
+          if-no-files-found: ignore
+      # One open issue at a time. A second failed night adds a comment to it.
+      - if: failure() && github.event_name != 'workflow_dispatch'
+        name: Say that it failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: The refresh of the live database failed
+        run: |
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --repo "$GITHUB_REPOSITORY" --body "Failed again: $RUN_URL"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" \
+              --body "The run that failed: $RUN_URL
+
+          Either a document could not be fetched, in which case the database was left as it was, or a score fell under its floor in \`evals/floor.json\`. The log says which. Close this once a run passes."
+          fi
