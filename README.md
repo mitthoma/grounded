@@ -66,9 +66,17 @@ With no `DATABASE_URL`, the scripts and `npm run dev` keep a local database in `
 
 1. Import this repo into Vercel as a new project. Leave every build setting alone.
 2. Attach a Postgres that has pgvector. Neon does, and its Vercel integration sets `DATABASE_URL`.
-3. Fill it: `DATABASE_URL=... npm run ingest` from a machine with the repo. This creates the tables too.
+3. Save the same database address as a repository secret named `DATABASE_URL`, then run the "Refresh the live database" workflow once from the Actions tab. It creates the tables, fetches the documents, and scores the result.
 
 Until step 2 is done, every API route answers 503 and says no database is connected.
+
+## Keeping it current
+
+The documents change whenever their repos do. `.github/workflows/refresh.yml` fetches them again every morning, and whenever the source list or a migration changes on `main`. Unchanged text is skipped, so most mornings it writes nothing.
+
+Everything is fetched before anything is written. If one document cannot be fetched, the database is left as it was and the log names the document. After saving, the workflow scores both question sets against the live database, with the same floors CI uses. A failed night opens one issue, and a second failed night comments on it.
+
+With no `DATABASE_URL` secret, the workflow says so and stops.
 
 ## The pieces
 
