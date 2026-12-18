@@ -108,3 +108,5 @@ The models are [bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5
 ## Who writes the code
 
 Agents write most of it, through pull requests I review and merge. The rules they work under are in [`AGENTS.md`](AGENTS.md).
+
+[nightshift](https://github.com/mitthoma/nightshift) runs one agent a night on the oldest issue I have written and labeled `nightshift`. It cannot merge, and it cannot touch its own rules, the held-out questions, the floors, or the list of documents. The eval in CI is what tells me whether its change made answers better or worse.
