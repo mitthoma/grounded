@@ -84,26 +84,26 @@ export interface AnswerOptions {
 }
 
 type Why = NonNullable<Answer['declined']>['why'];
-const REFUSED = (question: string, retrieval: Answer['retrieval'], why: Why, missing: string[] = []): Answer => ({ question, refused: true, segments: [], citations: [], retrieval, declined: { why, missing } });
+const decline = (question: string, retrieval: Answer['retrieval'], why: Why, missing: string[] = []): Answer => ({ question, refused: true, segments: [], citations: [], retrieval, declined: { why, missing } });
 
 export async function answer(question: string, hits: Hit[], { embedder = null, questionEmbedding = null, unfamiliar = null, limits = {} }: AnswerOptions = {}): Promise<Answer> {
   const L = { ...LIMITS, ...limits };
   const asked = words(question);
   const withMeaning = Boolean(embedder && questionEmbedding);
   const retrieval: Answer['retrieval'] = withMeaning ? 'words-and-meaning' : 'words-only';
-  if (hits.length === 0 || asked.length === 0) return REFUSED(question, retrieval, 'nothing-close');
+  if (hits.length === 0 || asked.length === 0) return decline(question, retrieval, 'nothing-close');
 
   // Does the question use words the sources never use? Then they cannot answer it, however close a passage looks.
-  if (unfamiliar && unfamiliar.total > 0 && unfamiliar.missing.length / unfamiliar.total > L.maxUnfamiliar) return REFUSED(question, retrieval, 'unfamiliar-words', unfamiliar.asWritten?.length ? unfamiliar.asWritten : unfamiliar.missing);
+  if (unfamiliar && unfamiliar.total > 0 && unfamiliar.missing.length / unfamiliar.total > L.maxUnfamiliar) return decline(question, retrieval, 'unfamiliar-words', unfamiliar.asWritten?.length ? unfamiliar.asWritten : unfamiliar.missing);
 
   // Is anything close enough to be worth quoting at all?
   const close = withMeaning
     ? Math.max(...hits.map((h) => h.similarity ?? -1)) >= L.minSimilarity
     : Math.max(...hits.map((h) => coverage(asked, words(`${h.heading} ${h.body}`)))) >= L.minCoverage;
-  if (!close) return REFUSED(question, retrieval, 'nothing-close');
+  if (!close) return decline(question, retrieval, 'nothing-close');
 
   const candidates = hits.slice(0, L.passages).flatMap((hit, rank) => sentences(hit.body).map((s) => ({ hit, rank, s, said: words(s.text) })));
-  if (candidates.length === 0) return REFUSED(question, retrieval, 'nothing-to-quote');
+  if (candidates.length === 0) return decline(question, retrieval, 'nothing-to-quote');
 
   const vectors = withMeaning ? await embedder!.embed(candidates.map((c) => c.s.text), 'passage') : null;
   const scored = candidates.map((c, i) => {
@@ -115,7 +115,7 @@ export async function answer(question: string, hits: Hit[], { embedder = null, q
   });
 
   const best = Math.max(...scored.map((c) => c.score));
-  if (!(best > 0)) return REFUSED(question, retrieval, 'nothing-to-quote');
+  if (!(best > 0)) return decline(question, retrieval, 'nothing-to-quote');
   const picked: typeof scored = [];
   for (const c of [...scored].sort((a, b) => b.score - a.score)) {
     if (picked.length >= L.maxSentences || c.score < best * L.keepWithin) break;
