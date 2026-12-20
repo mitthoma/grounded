@@ -54,7 +54,7 @@ Needs Node 22.18 or newer. No database server and no key.
 
 ```bash
 npm ci
-npm test              # 98 tests, on a Postgres that runs inside Node
+npm test              # unit tests, on a Postgres that runs inside Node
 npm run ingest        # fetch the documents, cut and embed them (downloads two models, about 60 MB, once)
 npm run eval          # score the first set; add `-- --set held-out` for the second
 npm run dev           # http://localhost:3000
@@ -71,6 +71,36 @@ curl -G 'http://localhost:3000/api/answer' --data-urlencode 'question=How is a h
 ```
 
 It has the same four parts the stream sends: `search` (the passages looked at), `declined` (why it declined, or null), `sentences` (each with its source, the exact quote and the text around it), and `check`. Same limits as the page: 400 characters, and 20 questions a minute from one address, counted across both routes.
+
+## Development
+
+Node 24 is what CI runs (`.nvmrc`); anything from 22.18 works.
+
+```bash
+npm ci                 # install
+npm run dev            # the app at http://localhost:3000, on the local database in .data/
+npm run typecheck      # the engine, the tests, and the Nuxt app
+npm test               # Vitest: engine, routes and page. No server, no network
+npm run test:watch     # the same, again on every save
+npm run test:coverage  # with a coverage report in coverage/; fails under the thresholds in vitest.config.ts
+npm run build          # the plain production build, words only
+npm run test:e2e       # Playwright, against that build
+```
+
+The unit tests run on Postgres compiled to run inside Node. To run them against a real server instead, as CI does, set `TEST_DATABASE_URL` to a Postgres with pgvector.
+
+The end-to-end tests need the build and a real Postgres with pgvector. They fill their own schemas from `e2e/fixtures/`, so they never fetch the real documents:
+
+```bash
+docker run -d --name grounded-e2e -p 5432:5432 -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=grounded_e2e pgvector/pgvector:pg16
+npx playwright install chromium
+npm run build
+npm run test:e2e       # E2E_DATABASE_URL defaults to postgres://postgres:postgres@localhost:5432/grounded_e2e
+```
+
+They start three copies of the server on ports 3100 to 3102: one with documents loaded, one whose database is empty, and one with no database. Each runs in a desktop browser and on a phone-sized screen.
+
+CI runs five jobs on every pull request: Typecheck, Unit tests, Build, E2E, and the ingest-and-score job with the real models. All five are required on `main`; the ruleset is in `.github/rulesets/main.json`.
 
 ## Deploy it
 
