@@ -21,6 +21,8 @@ export default defineConfig({
       provider: 'v8',
       include: ['engine/**/*.ts', 'server/**/*.ts', 'scripts/**/*.ts', 'app/**/*.vue'],
       reporter: ['text', 'html', 'json-summary', 'lcov'],
+      // Two points under what the suite reached when these were set (99.3 / 96.0 / 99.1 / 99.4), so a change that drops coverage fails CI.
+      thresholds: { statements: 97, branches: 94, functions: 97, lines: 97 },
     },
     projects: [
       {
