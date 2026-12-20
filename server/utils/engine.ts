@@ -48,6 +48,20 @@ export async function useLoadedDatabase(): Promise<Database> {
   return db;
 }
 
+/** What a caller is told when answering a question fails. The reason stays in the log. */
+export const FAILED = 'Something went wrong on this end.';
+
+/**
+ * What every route that answers a question does first: its answer is never
+ * cached and never sniffed as another type. Returns the caller's address,
+ * which is what the limit on questions counts.
+ */
+export function startAnswer(event: Parameters<typeof getRequestIP>[0]): string {
+  setResponseHeader(event, 'cache-control', 'no-store');
+  setResponseHeader(event, 'x-content-type-options', 'nosniff');
+  return getRequestIP(event, { xForwardedFor: true }) ?? 'unknown';
+}
+
 /** Shared by every route that answers a question, so asking two ways does not double the allowance. */
 const questions = limiter(20, 60_000);
 

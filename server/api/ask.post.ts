@@ -5,13 +5,10 @@
 
 import { ask } from '../../engine/ask';
 import { answerEvents, sse } from '../../engine/stream';
-import { models, takeQuestion, useLoadedDatabase } from '../utils/engine';
+import { FAILED, models, startAnswer, takeQuestion, useLoadedDatabase } from '../utils/engine';
 
 export default defineEventHandler(async (event) => {
-  setResponseHeader(event, 'cache-control', 'no-store');
-  setResponseHeader(event, 'x-content-type-options', 'nosniff');
-
-  const who = getRequestIP(event, { xForwardedFor: true }) ?? 'unknown';
+  const who = startAnswer(event);
   const body = await readBody<{ question?: unknown }>(event).catch(() => null);
   const question = takeQuestion(who, body?.question);
   const db = await useLoadedDatabase();
@@ -25,8 +22,7 @@ export default defineEventHandler(async (event) => {
         for (const frame of answerEvents(out.answer, out.check, out.hits)) controller.enqueue(encoder.encode(frame));
       } catch (err) {
         console.error(err);
-        // The reason stays in the log. A caller is told only that it failed.
-        controller.enqueue(encoder.encode(sse('failed', { message: 'Something went wrong on this end.' })));
+        controller.enqueue(encoder.encode(sse('failed', { message: FAILED })));
       } finally {
         controller.close();
       }
