@@ -6,7 +6,7 @@ import { ask } from '../engine/ask';
 import { chunk } from '../engine/chunk';
 import { migrate, splitStatements, type Database } from '../engine/db';
 import { wordHashing } from '../engine/embed';
-import { reorder, type Reranker } from '../engine/rerank';
+import type { Reranker } from '../engine/rerank';
 import { counts, removeSourcesExcept, saveSource, search, unfamiliarWords, type Source } from '../engine/store';
 import { freshDb, PLATFORM, TRACKER } from './helpers';
 
@@ -166,14 +166,6 @@ describe('unfamiliarWords', () => {
     expect(await unfamiliarWords(db, 'what is it?')).toEqual({ missing: [], total: 0, asWritten: [] });
     expect(await unfamiliarWords(db, `o'brien & "quotes" \\ ; drop`)).toMatchObject({ total: 4 });
     expect(await unfamiliarWords(db, '')).toEqual({ missing: [], total: 0, asWritten: [] });
-  });
-});
-
-describe('reorder', () => {
-  test('best score first, ties in the order they came, and a count mismatch is refused', () => {
-    expect(reorder(['a', 'b', 'c', 'd'], [1, 5, 5, -2])).toEqual(['b', 'c', 'a', 'd']);
-    expect(reorder([], [])).toEqual([]);
-    expect(() => reorder(['a'], [1, 2])).toThrow(/1 items but 2 scores/);
   });
 });
 

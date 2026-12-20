@@ -89,6 +89,13 @@ describe('the reordering model', () => {
 });
 
 describe('reorder', () => {
+  test('best score first, ties in the order they came, and a count mismatch is refused', async () => {
+    const { reorder } = await fresh();
+    expect(reorder(['a', 'b', 'c', 'd'], [1, 5, 5, -2])).toEqual(['b', 'c', 'a', 'd']);
+    expect(reorder([], [])).toEqual([]);
+    expect(() => reorder(['a'], [1, 2])).toThrow(/1 items but 2 scores/);
+  });
+
   test('a missing score counts as zero, and negative scores sort below it', async () => {
     const { reorder } = await fresh();
     expect(reorder(['a', 'b', 'c'], [-1, 0, -0.5])).toEqual(['b', 'c', 'a']);
