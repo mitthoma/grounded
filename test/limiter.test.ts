@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { limiter } from '../server/utils/limiter';
 
 describe('limiter', () => {
@@ -31,5 +31,34 @@ describe('limiter', () => {
     l.allow('c', 2); // pushes "a" out
     expect(l.allow('a', 3)).toBe(true);
     expect(l.allow('c', 4)).toBe(false);
+  });
+});
+
+describe('limiter, on the clock', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test('with no time given, it uses the current time', () => {
+    vi.useFakeTimers({ now: 0 });
+    const l = limiter(1, 1000);
+    expect(l.allow('a')).toBe(true);
+    expect(l.allow('a')).toBe(false);
+    vi.setSystemTime(1000);
+    expect(l.allow('a')).toBe(true);
+  });
+
+  test('a caller who comes back is remembered as recent, so is not the first forgotten', () => {
+    const l = limiter(2, 1000, 2);
+    l.allow('a', 0);
+    l.allow('b', 1);
+    l.allow('a', 2); // "a" is now the most recent
+    l.allow('c', 3); // so "b" is forgotten, not "a"
+    expect(l.allow('a', 4)).toBe(false);
+    expect(l.allow('b', 5)).toBe(true);
+  });
+
+  test('a limit of zero refuses everyone', () => {
+    expect(limiter(0, 1000).allow('a', 0)).toBe(false);
   });
 });

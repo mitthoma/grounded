@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -227,5 +227,69 @@ describe('ask', () => {
     const out = await ask(db, `How is a host checked? ${'x'.repeat(5000)}`);
     expect(out.answer.question.length).toBeLessThanOrEqual(400);
     expect((await ask(db, '   ')).answer.refused).toBe(true);
+  });
+});
+
+describe('search and ask, at the edges', () => {
+  const many = `# Widgets\n\n${Array.from({ length: 12 }, (_, i) => `## Part ${i}\n\nThe widget number ${i} is described in this paragraph about widgets.`).join('\n\n')}`;
+
+  test('each list gives at most perList candidates before they are merged', async () => {
+    await load(db, 'widgets/README.md', many, false);
+    expect(await search(db, 'widget', { perList: 3, limit: 10 })).toHaveLength(3);
+    expect(await search(db, 'widget', { limit: 10 })).toHaveLength(10);
+  });
+
+  test('ask hands the answer at most eight passages', async () => {
+    await load(db, 'widgets/README.md', many, false);
+    const out = await ask(db, 'Which widget is described?');
+    expect(out.hits).toHaveLength(8);
+  });
+
+  test('a reranker is not asked to order a single passage, nor anything at all for a blank question', async () => {
+    await load(db, 'tracker/README.md', TRACKER, false);
+    const score = vi.fn(async (_q: string, passages: string[]) => passages.map(() => 1));
+    const one = await ask(db, 'handshake', { reranker: { name: 'spy', score } });
+    expect(one.hits).toHaveLength(1);
+    expect(score).not.toHaveBeenCalled();
+    expect(one.stages).toEqual({ meaning: false, reranked: false });
+    const blank = await ask(db, '  ', { embedder, reranker: { name: 'spy', score } });
+    expect(blank.hits).toEqual([]);
+    expect(blank.stages).toEqual({ meaning: false, reranked: false });
+    expect(score).not.toHaveBeenCalled();
+  });
+
+  test('a reranker that fails leaves the search order as it was', async () => {
+    await load(db, 'tracker/README.md', TRACKER);
+    await load(db, 'platform/README.md', PLATFORM);
+    const plain = await ask(db, 'the tracker scan host answer');
+    const out = await ask(db, 'the tracker scan host answer', { reranker: { name: 'broken', score: () => Promise.reject(new Error('no model')) } });
+    expect(out.stages.reranked).toBe(false);
+    expect(out.hits.map((h) => h.passageId)).toEqual(plain.hits.map((h) => h.passageId));
+  });
+
+  test('the passages handed to the reranker carry their headings, and the question is trimmed', async () => {
+    await load(db, 'tracker/README.md', TRACKER);
+    const seen: Array<[string, string[]]> = [];
+    await ask(db, '   the tracker scan host   ', { reranker: { name: 'spy', score: async (q, passages) => { seen.push([q, passages]); return passages.map(() => 0); } } });
+    expect(seen[0]![0]).toBe('the tracker scan host');
+    expect(seen[0]![1].every((p) => /^The tracker/.test(p))).toBe(true);
+  });
+
+  test('the answer is checked against the passages the search returned', async () => {
+    await load(db, 'tracker/README.md', TRACKER);
+    const out = await ask(db, 'How is a host counted as post-quantum?');
+    expect(out.check.verdicts.every((v) => v.verdict === 'quoted')).toBe(true);
+    expect(out.check.verdicts).toHaveLength(out.answer.segments.length);
+  });
+
+  test('counts on an empty database are zeros', async () => {
+    expect(await counts(db)).toEqual({ sources: 0, passages: 0, embedded: 0 });
+  });
+
+  test('removing every source but none leaves nothing, and removing nothing returns nothing', async () => {
+    await load(db, 'tracker/README.md', TRACKER);
+    expect(await removeSourcesExcept(db, ['tracker/README.md'])).toEqual([]);
+    expect(await removeSourcesExcept(db, [])).toEqual(['tracker/README.md']);
+    expect(await counts(db)).toEqual({ sources: 0, passages: 0, embedded: 0 });
   });
 });

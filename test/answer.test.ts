@@ -245,3 +245,141 @@ describe('eval', () => {
     expect(table(s)).toContain('n/a');
   });
 });
+
+describe('answer, at the edges', () => {
+  test('the words the asker typed are given back when known, and the stems otherwise', async () => {
+    const hits = [hit(1, CHECKED)];
+    expect((await answer('How many employees?', hits, { unfamiliar: { missing: ['mani', 'employe'], total: 2, asWritten: ['many', 'employees'] } })).declined).toEqual({ why: 'unfamiliar-words', missing: ['many', 'employees'] });
+    expect((await answer('How many employees?', hits, { unfamiliar: { missing: ['mani', 'employe'], total: 2, asWritten: [] } })).declined).toEqual({ why: 'unfamiliar-words', missing: ['mani', 'employe'] });
+  });
+
+  test('every limit can be set per call', async () => {
+    const two = `${CHECKED} A host that is counted as post-quantum stays counted until the next scan.`;
+    const one = await answer('When is a host counted as post-quantum?', [hit(1, two)], { limits: { maxSentences: 1, keepWithin: 0 } });
+    expect(one.segments).toHaveLength(1);
+    // A stricter bar for words: nothing in the passage covers every word asked.
+    expect((await answer('How is a host counted as post-quantum by the regulator?', [hit(1, CHECKED)], { limits: { minCoverage: 1 } })).declined?.why).toBe('nothing-close');
+    // Sentences are only taken from the first passage when told so, and that one is about something else.
+    const hits = [hit(1, COST, { heading: 'What it costs' }), hit(2, CHECKED)];
+    expect((await answer('How is a host counted as post-quantum?', hits, { limits: { passages: 1 } })).declined?.why).toBe('nothing-to-quote');
+    expect((await answer('How is a host counted as post-quantum?', hits)).citations.map((c) => c.passageId)).toEqual([2]);
+  });
+
+  test('with meaning available, the closest passage must be close enough, whatever the words say', async () => {
+    const embedder = wordHashing();
+    const [q] = await embedder.embed(['How is a host counted as post-quantum?'], 'query');
+    const hits = [hit(1, CHECKED, { similarity: LIMITS.minSimilarity - 0.01 })];
+    expect((await answer('How is a host counted as post-quantum?', hits, { embedder, questionEmbedding: q })).declined?.why).toBe('nothing-close');
+    expect((await answer('How is a host counted as post-quantum?', [hit(1, CHECKED, { similarity: LIMITS.minSimilarity })], { embedder, questionEmbedding: q })).refused).toBe(false);
+    // A passage with no similarity at all counts as far away.
+    expect((await answer('How is a host counted as post-quantum?', [hit(1, CHECKED)], { embedder, questionEmbedding: q })).refused).toBe(true);
+  });
+
+  test('when no sentence shares a word or a meaning with the question, there is nothing to quote', async () => {
+    // Opposite in meaning to every sentence, and sharing no words with any: the score is zero.
+    const opposite = { name: 'opposite', embed: async (texts: string[]) => texts.map(() => new Float32Array([-1, 0])) };
+    const out = await answer('zebra giraffe', [hit(1, CHECKED, { similarity: 0.99, heading: '' })], { embedder: opposite, questionEmbedding: [1, 0] });
+    expect(out).toMatchObject({ refused: true, retrieval: 'words-and-meaning', declined: { why: 'nothing-to-quote', missing: [] } });
+  });
+
+  test('an embedder without a question embedding, or the reverse, searches by words', async () => {
+    const embedder = wordHashing();
+    expect((await answer('How is a host counted as post-quantum?', [hit(1, CHECKED)], { embedder })).retrieval).toBe('words-only');
+    expect((await answer('How is a host counted as post-quantum?', [hit(1, CHECKED)], { questionEmbedding: [1, 0] })).retrieval).toBe('words-only');
+  });
+
+  test('a citation carries everything a reader needs to find the quote', async () => {
+    const out = await answer('How is a host counted as post-quantum?', [hit(3, CHECKED)]);
+    const quoted = 'If the handshake completes, the host is counted as post-quantum.';
+    expect(out.citations).toContainEqual({ n: expect.any(Number), passageId: 3, sourceId: 'tracker/README.md', title: 'The tracker', publisher: 'mitthoma', url: 'https://example.test/tracker', heading: 'How a host is checked', start: 300 + CHECKED.indexOf(quoted), end: 300 + CHECKED.indexOf(quoted) + quoted.length, quote: quoted });
+    expect(out.question).toBe('How is a host counted as post-quantum?');
+  });
+});
+
+describe('checkGrounded, at the edges', () => {
+  test('a declined answer that still carries sentences is not grounded', () => {
+    const odd: Answer = { question: 'q', refused: true, retrieval: 'words-only', segments: [{ text: 'x', citation: 1 }], citations: [] };
+    expect(checkGrounded(odd, () => CHECKED)).toEqual({ verdicts: [], rate: null, grounded: false });
+  });
+
+  test('an answer with no sentences claims nothing and so is not grounded', () => {
+    expect(checkGrounded({ question: 'q', refused: false, retrieval: 'words-only', segments: [], citations: [] }, () => CHECKED)).toEqual({ verdicts: [], rate: 0, grounded: false });
+  });
+
+  test('the support figure is the share of the sentence\'s words found in the passage', () => {
+    const answerOf = (text: string): Answer => ({ question: 'q', refused: false, retrieval: 'words-only', segments: [{ text, citation: 1 }], citations: [{ n: 1, passageId: 1, sourceId: 's', title: 't', publisher: 'p', url: 'u', heading: 'h', start: 0, end: 1, quote: text }] });
+    const out = checkGrounded(answerOf('handshake completes zebra giraffe'), () => CHECKED);
+    expect(out.verdicts[0]).toEqual({ segment: 0, verdict: 'unsupported', support: 0.5 });
+  });
+});
+
+describe('shape, at the edges', () => {
+  test('a declined answer with no reason given is reported as nothing close', () => {
+    const declined: Answer = { question: 'q', refused: true, retrieval: 'words-only', segments: [], citations: [] };
+    expect(shape(declined, checkGrounded(declined, () => undefined), []).declined).toEqual({ why: 'nothing-close', missing: [] });
+  });
+
+  test('a sentence the check has no verdict for is reported as uncited, and its place in the passage is still given', async () => {
+    const hits = [hit(1, CHECKED)];
+    const built = await answer('How is a host counted as post-quantum?', hits);
+    const out = shape(built, { verdicts: [], rate: 0, grounded: false }, hits);
+    expect(out.sentences.every((s) => s.verdict === 'uncited')).toBe(true);
+    expect(out.sentences[0].context.before.length + out.sentences[0].text.length + out.sentences[0].context.after.length).toBe(CHECKED.length);
+  });
+
+  test('similarity is rounded to three places, and a passage with none stays null', () => {
+    const built: Answer = { question: 'q', refused: true, retrieval: 'words-and-meaning', segments: [], citations: [] };
+    const out = shape(built, checkGrounded(built, () => undefined), [hit(1, CHECKED, { similarity: 0.12345, meaningRank: 1 }), hit(2, COST, { similarity: -0.5 }), hit(3, COST)]);
+    expect(out.search).toEqual({
+      retrieval: 'words-and-meaning',
+      passages: [
+        { sourceId: 'tracker/README.md', title: 'The tracker', heading: 'How a host is checked', wordRank: 1, meaningRank: 1, similarity: 0.123 },
+        { sourceId: 'tracker/README.md', title: 'The tracker', heading: 'How a host is checked', wordRank: 2, meaningRank: null, similarity: -0.5 },
+        { sourceId: 'tracker/README.md', title: 'The tracker', heading: 'How a host is checked', wordRank: 3, meaningRank: null, similarity: null },
+      ],
+    });
+  });
+
+  test('around: a short passage is given whole either side, with no marks', () => {
+    expect(around({ passageId: 1, start: 100, end: 110 }, [hit(1, 'abcdefghijKLMNOP')])).toEqual({ before: '', after: 'KLMNOP' });
+    expect(around({ passageId: 1, start: 105, end: 116 }, [hit(1, 'abcdefghijKLMNOP')])).toEqual({ before: 'abcde', after: '' });
+  });
+});
+
+describe('eval, at the edges', () => {
+  test('an unanswerable question never has a relevant passage or citation, whatever was found', () => {
+    const row = judge({ id: 'n', question: 'q', answerable: false, expect: [{ source: 'tracker/README.md' }] }, { hits: [{ sourceId: 'tracker/README.md', heading: 'x' }], refused: false, citations: [{ sourceId: 'tracker/README.md', heading: 'x' }], groundedRate: 1 });
+    expect(row).toMatchObject({ firstRelevant: null, relevantCitations: 0, citations: 1 });
+  });
+
+  test('an answerable question with no expected place never finds one', () => {
+    expect(judge({ id: 'a', question: 'q', answerable: true }, { hits: [{ sourceId: 's', heading: 'h' }], refused: false, citations: [], groundedRate: 1 }).firstRelevant).toBeNull();
+  });
+
+  test('any one of several expected places counts', () => {
+    const gold: Gold = { id: 'g', question: 'q', answerable: true, expect: [{ source: 'a.md' }, { source: 'b.md', heading: 'API' }] };
+    expect(judge(gold, { hits: [{ sourceId: 'c.md', heading: '' }, { sourceId: 'b.md', heading: 'The api' }], refused: false, citations: [], groundedRate: null }).firstRelevant).toBe(2);
+  });
+
+  test('the table prints every figure, the rank to two places', () => {
+    const s = summarize([judge({ id: 'a', question: 'q', answerable: true, expect: [{ source: 's' }] }, { hits: [{ sourceId: 'x', heading: '' }, { sourceId: 's', heading: '' }], refused: false, citations: [{ sourceId: 's', heading: '' }], groundedRate: 1 })]);
+    expect(table(s).split('\n')).toEqual([
+      'Questions                        1 (1 answerable, 0 not)',
+      'Right passage first              0%',
+      'Right passage in top five        100%',
+      'Mean reciprocal rank             0.50',
+      'Answered, when it could          100%',
+      'Citations pointing at the answer 100%',
+      'Sentences that passed the check  100%',
+      'Declined, when it should         n/a',
+    ]);
+  });
+
+  test('an answer with no sentences does not count toward how many passed the check', () => {
+    const rows = [
+      judge({ id: 'a', question: 'q', answerable: true }, { hits: [], refused: false, citations: [], groundedRate: 0 }),
+      judge({ id: 'b', question: 'q', answerable: true }, { hits: [], refused: false, citations: [{ sourceId: 's', heading: '' }], groundedRate: 1 }),
+    ];
+    expect(summarize(rows).grounded).toBe(1);
+  });
+});

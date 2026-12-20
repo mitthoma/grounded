@@ -50,3 +50,34 @@ describe('the report sent to the platform', () => {
     expect(() => buildReport([], { ok: true })).toThrow('no score files');
   });
 });
+
+describe('the report, at the edges', () => {
+  test('a set named with hyphens becomes a prefix in camel case; the first set has none', () => {
+    const report = buildReport([first, { ...heldOut, set: 'held-out-2025' }], { ok: true });
+    expect(report.figures).toHaveProperty('heldOut2025.recallAt1');
+    expect(report.figures).toHaveProperty('recallAt1');
+    // Neither set is the held-out one by that exact name, so the run says so.
+    expect(report.note).toBe('Not scored in this run: held-out.');
+  });
+
+  test('passages and sources come from the first file, and the run is dated by the latest scoring', () => {
+    const later = { ...heldOut, ranAt: '2026-12-19T00:00:00Z', passages: 1, sources: 1 };
+    const report = buildReport([first, later], { ok: true });
+    expect(report.ranAt).toBe('2026-12-19T00:00:00Z');
+    expect(report.figures).toMatchObject({ passages: 98, sources: 9 });
+  });
+
+  test('a commit is from 7 to 40 lower-case hex characters, nothing else', () => {
+    expect(buildReport([first], { ok: true, commit: 'abc1234' }).commit).toBe('abc1234');
+    expect(buildReport([first], { ok: true, commit: 'abc123' })).not.toHaveProperty('commit');
+    expect(buildReport([first], { ok: true, commit: 'ABC1234' })).not.toHaveProperty('commit');
+    expect(buildReport([first], { ok: true, commit: 'a'.repeat(41) })).not.toHaveProperty('commit');
+  });
+
+  test('figures are rounded to four places, and summary entries outside the kept list are not sent', () => {
+    const report = buildReport([{ ...first, summary: { ...first.summary, recallAt1: 0.123456, questions: 47, somethingNew: 0.5 } }], { ok: true });
+    expect(report.figures.recallAt1).toBe(0.1235);
+    expect(report.figures).not.toHaveProperty('questions');
+    expect(report.figures).not.toHaveProperty('somethingNew');
+  });
+});
