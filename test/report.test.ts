@@ -75,7 +75,9 @@ describe('the report, at the edges', () => {
   });
 
   test('figures are rounded to four places, and summary entries outside the kept list are not sent', () => {
-    const report = buildReport([{ ...first, summary: { ...first.summary, recallAt1: 0.123456, questions: 47, somethingNew: 0.5 } }], { ok: true });
+    // A score file read from disk may hold a figure this code has never heard of.
+    const summary = { ...first.summary, recallAt1: 0.123456, questions: 47, somethingNew: 0.5 };
+    const report = buildReport([{ ...first, summary }], { ok: true });
     expect(report.figures.recallAt1).toBe(0.1235);
     expect(report.figures).not.toHaveProperty('questions');
     expect(report.figures).not.toHaveProperty('somethingNew');
