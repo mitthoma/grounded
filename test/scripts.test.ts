@@ -202,7 +202,7 @@ describe('npm run eval', () => {
     expect(saved).toMatchObject({ set: 'questions', search: 'words-only', model: null, reranker: null, sources: 2, passages: 5, embedded: 0 });
     expect(saved.rows.map((r: { id: string }) => r.id)).toEqual(['a1', 'a2', 'n1', 'n2']);
     expect(saved.rows[0]).toMatchObject({ firstRelevant: 1, refused: false, why: null, top: expect.any(Array), answer: expect.any(Array) });
-    expect(saved.rows[1]).toMatchObject({ refused: true, why: 'unfamiliar-words', missing: ['best', 'pasta', 'recipe', 'weeknight'] });
+    expect(saved.rows[1]).toMatchObject({ refused: true, why: 'nothing-close', missing: [] });
     expect(new Date(saved.ranAt).toString()).not.toBe('Invalid Date');
     expect(ran.exitCodes).toEqual([]);
     expect(borrowed.closed).toBe(1);

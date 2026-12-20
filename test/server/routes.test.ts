@@ -200,9 +200,13 @@ describe('GET /api/answer', () => {
 
   test('a question the sources cannot answer is declined, with why', async () => {
     const s = await start(ready);
-    const body = await (await get(s, `/api/answer?question=${encodeURIComponent('What is the best pasta recipe for a weeknight?')}`)).json();
-    expect(body.declined).toEqual({ why: 'unfamiliar-words', missing: ['best', 'pasta', 'recipe', 'weeknight'] });
-    expect(body.sentences).toEqual([]);
+    // Searching by words alone, a question that shares no word with any passage finds nothing at all.
+    const none = await (await get(s, `/api/answer?question=${encodeURIComponent('What is the best pasta recipe for a weeknight?')}`)).json();
+    expect(none.declined).toEqual({ why: 'nothing-close', missing: [] });
+    expect(none.sentences).toEqual([]);
+    // One that shares some, with too many the passages never use, is declined naming those.
+    const some = await (await get(s, `/api/answer?question=${encodeURIComponent('How many employees count a host?')}`)).json();
+    expect(some.declined).toEqual({ why: 'unfamiliar-words', missing: ['many', 'employees'] });
   });
 
   test('a missing, blank, repeated or over-long question is a 400 with the reason', async () => {

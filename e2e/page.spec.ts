@@ -17,8 +17,11 @@ test.describe('arriving', () => {
     });
     page.on('pageerror', (err) => errors.push(err.message));
 
+    // The page asks the server to load the models on arrival. Here they are absent, which is not an error.
+    const models = page.waitForResponse((r) => r.url().endsWith('/api/models'));
     const res = await page.goto('/');
     expect(res?.status()).toBe(200);
+    expect((await models).status()).toBe(200);
     await expect(page).toHaveTitle('Grounded');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ask the documents, get their own words back.');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
@@ -41,8 +44,6 @@ test.describe('arriving', () => {
     await expect(documents.getByRole('listitem')).toHaveCount(3);
     await expect(documents.getByRole('listitem').first()).toContainText(/Fixture publisher, \d+ passages, fetched Dec 17, 2026/);
 
-    // The models are asked for on arrival, and their absence here is not an error.
-    await page.waitForLoadState('networkidle');
     expect(errors).toEqual([]);
   });
 
@@ -180,11 +181,20 @@ test.describe('declining', () => {
     await expect(page.locator('.verdict')).toHaveCount(0);
   });
 
-  test('one unknown word is named alone', async ({ page }) => {
+  test('one unknown word among known ones is named alone', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('textbox', { name: 'Your question' }).fill('Do zebras work on nightshift?');
+    await page.getByRole('button', { name: 'Ask', exact: true }).click();
+    await expect(page.getByText('They never mention “zebras”.')).toBeVisible();
+  });
+
+  test('a question that shares no word with any document is declined as not close', async ({ page }) => {
+    // Searching by words alone, nothing is found at all, so there is nothing to weigh the words against.
     await page.goto('/');
     await page.getByRole('textbox', { name: 'Your question' }).fill('zebras');
     await page.getByRole('button', { name: 'Ask', exact: true }).click();
-    await expect(page.getByText('They never mention “zebras”.')).toBeVisible();
+    await expect(page.getByText('The documents do not say.')).toBeVisible();
+    await expect(page.getByText('Nothing in them is close to this question.')).toBeVisible();
   });
 });
 

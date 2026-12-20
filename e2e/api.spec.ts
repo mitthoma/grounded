@@ -94,7 +94,8 @@ test.describe('GET /api/answer', () => {
 
   test('a missing, blank or over-long question is refused with 400 and the reason', async ({ request, address }) => {
     const headers = { 'x-forwarded-for': address, ...json };
-    for (const params of [{}, { question: '' }, { question: '    ' }]) {
+    const blanks: Array<Record<string, string>> = [{}, { question: '' }, { question: '    ' }];
+    for (const params of blanks) {
       const res = await request.get('/api/answer', { params, headers });
       expect(res.status()).toBe(400);
       expect(await res.json()).toMatchObject({ statusCode: 400, statusMessage: 'Send a question.' });
