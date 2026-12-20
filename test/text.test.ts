@@ -1,3 +1,4 @@
+import { describe, expect, test } from 'vitest';
 import { chunk } from '../engine/chunk';
 import { fuse } from '../engine/fuse';
 import { sentences } from '../engine/sentences';

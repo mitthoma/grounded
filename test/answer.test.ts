@@ -1,3 +1,4 @@
+import { describe, expect, test } from 'vitest';
 import { answer, LIMITS, type Answer } from '../engine/answer';
 import { wordHashing } from '../engine/embed';
 import { judge, summarize, table, type Gold } from '../engine/eval';

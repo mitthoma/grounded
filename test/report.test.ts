@@ -1,3 +1,4 @@
+import { describe, expect, test } from 'vitest';
 import { buildReport, type ScoreFile } from '../engine/report';
 
 const first: ScoreFile = { ranAt: '2026-12-18T03:15:52.777Z', set: 'questions', passages: 98, sources: 9, summary: { questions: 47, recallAt1: 0.972972972972973, recallAt5: 1, meanReciprocalRank: 0.981981981981982, answered: 1, citationPrecision: 0.9375, grounded: 1, declinedWhenItShould: 1 } };
