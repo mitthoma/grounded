@@ -39,7 +39,7 @@ jobs:
             echo "::notice::The DATABASE_URL secret is not set, so there is nothing to refresh."
           fi
       - if: steps.ready.outputs.yes == 'true'
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
       - if: steps.ready.outputs.yes == 'true'
