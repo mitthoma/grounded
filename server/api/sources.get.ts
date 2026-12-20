@@ -1,8 +1,9 @@
 // GET /api/sources: what can be quoted, who published it, and when it was last fetched.
 
+import { useLoadedDatabase } from '../utils/engine';
+
 export default defineEventHandler(async (event) => {
-  const db = await useDatabase();
-  if (!db) throw createError({ statusCode: 503, statusMessage: NO_DATABASE });
+  const db = await useLoadedDatabase();
   const rows = await db.query<{ id: string; title: string; publisher: string; url: string; license: string; fetched_at: Date; passages: number; embedded: number }>(
     `select s.id, s.title, s.publisher, s.url, s.license, s.fetched_at, count(p.id)::int as passages, count(p.embedding)::int as embedded
      from sources s left join passages p on p.source_id = s.id group by s.id order by s.id`,
