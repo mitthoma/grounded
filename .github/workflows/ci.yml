@@ -1,16 +1,40 @@
 name: CI
 
+# Every pull request and every push to main runs these jobs. Each job's name is
+# a required status check on main (see .github/rulesets/main.json), so rename
+# one only together with the ruleset.
+
 on:
+  pull_request:
   push:
     branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
-    name: Tests on Postgres with pgvector
+  typecheck:
+    name: Typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+
+  unit:
+    name: Unit tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -30,18 +54,79 @@ jobs:
       # With this set, the tests use this server instead of the Postgres that runs inside Node.
       TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/grounded_test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npm run typecheck
-      # One file at a time: each makes its own schema, and they share one server.
-      - run: npm test -- --runInBand
+      # Fails if coverage falls under the thresholds in vitest.config.ts.
+      - run: npx vitest run --coverage --reporter=default --reporter=github-actions
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: coverage/
+          if-no-files-found: ignore
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
       - run: npm run build
+
+  e2e:
+    name: E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: grounded_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # The tests fill their own schemas in this database from e2e/fixtures/, so they never touch the network.
+      E2E_DATABASE_URL: postgres://postgres:postgres@localhost:5432/grounded_e2e
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      # The plain production build, which searches by words alone. The real models are exercised by the next job.
+      - run: npm run build
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
 
   eval:
     name: Ingest and score, on a real server with the real models
@@ -63,12 +148,12 @@ jobs:
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/grounded
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci --no-audit --no-fund
       # The two models, about 60 MB together, are downloaded once and kept between runs.
