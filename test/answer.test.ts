@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { answer, LIMITS, type Answer } from '../engine/answer';
 import { wordHashing } from '../engine/embed';
-import { judge, summarize, table, type Gold } from '../engine/eval';
+import { judge, mistake, summarize, table, type Gold, type Row } from '../engine/eval';
 import { checkGrounded, MIN_SUPPORT } from '../engine/ground';
 import { answerEvents, around, shape, sse } from '../engine/stream';
 import type { Hit } from '../engine/store';
@@ -237,6 +237,19 @@ describe('eval', () => {
     // Four sentences in all: two grounded, one not, and one grounded in an answer that should not have been given.
     expect(s.grounded).toBeCloseTo(3 / 4);
     expect(table(s)).toContain('Declined, when it should         50%');
+  });
+
+  test('each way a question can go wrong is named, and a right one is not', () => {
+    const row: Row = { id: 'q1', answerable: true, firstRelevant: 1, refused: false, citations: 1, relevantCitations: 1, groundedRate: 1 };
+    expect(mistake(row)).toBeNull();
+    expect(mistake({ ...row, refused: true, firstRelevant: null })).toBe('declined a question it could answer');
+    expect(mistake({ ...row, firstRelevant: null })).toBe('right passage not in the top five');
+    expect(mistake({ ...row, firstRelevant: 6 })).toBe('right passage not in the top five');
+    expect(mistake({ ...row, firstRelevant: 5 })).toBeNull();
+    expect(mistake({ ...row, relevantCitations: 0 })).toBe('answered from the wrong place');
+    const unanswerable: Row = { ...row, answerable: false, firstRelevant: null, relevantCitations: 0 };
+    expect(mistake({ ...unanswerable, refused: true, citations: 0 })).toBeNull();
+    expect(mistake(unanswerable)).toBe('answered a question it should have declined');
   });
 
   test('with nothing to count, a figure is missing, not zero', () => {

@@ -12,8 +12,18 @@ import { ask } from '../engine/ask';
 import { connectForScripts } from '../engine/db';
 import { localModel } from '../engine/embed';
 import { localReranker } from '../engine/rerank';
-import { judge, summarize, table, type Gold, type Row, type Summary } from '../engine/eval';
+import { judge, mistake, summarize, table, type Gold, type Row, type Summary } from '../engine/eval';
 import { counts } from '../engine/store';
+
+/** One question's row as written to the score file, with what is needed to look into it. */
+interface Detail extends Row {
+  question: string;
+  topSimilarity: number;
+  top: string[];
+  why: string | null;
+  missing: string[];
+  answer: string[];
+}
 
 const set = (process.argv.includes('--set') ? process.argv[process.argv.indexOf('--set') + 1] : undefined) ?? 'questions';
 if (!/^[a-z-]+$/.test(set)) throw new Error('A set name is lower-case letters and hyphens.');
@@ -27,7 +37,7 @@ try {
   const embedder = wordsOnly ? null : localModel();
   const reranker = wordsOnly || process.argv.includes('--no-rerank') ? null : localReranker();
   const rows: Row[] = [];
-  const detail: Array<Record<string, unknown>> = [];
+  const detail: Detail[] = [];
   for (const g of gold) {
     const out = await ask(db, g.question, { embedder, reranker });
     const row = judge(g, { hits: out.hits, refused: out.answer.refused, citations: out.answer.citations, groundedRate: out.check.rate });
@@ -38,12 +48,14 @@ try {
   console.log(`${where}: ${total.sources} sources, ${total.passages} passages. Set: ${set}. Search by ${wordsOnly ? 'words only' : `words and meaning (${embedder!.name})`}${reranker ? `, reordered by ${reranker.name}` : ''}.\n`);
   console.log(table(summary));
 
-  const wrong = detail.filter((d) => (d.answerable ? d.firstRelevant === null || (d.firstRelevant as number) > 5 || d.refused || d.relevantCitations === 0 : !d.refused));
+  const wrong = detail.flatMap((d) => {
+    const problem = mistake(d);
+    return problem ? [{ d, problem }] : [];
+  });
   if (wrong.length) {
     console.log(`\n${wrong.length} to look at:`);
-    for (const d of wrong) {
-      const why = d.answerable ? (d.refused ? 'declined a question it could answer' : d.firstRelevant === null || (d.firstRelevant as number) > 5 ? 'right passage not in the top five' : 'answered from the wrong place') : 'answered a question it should have declined';
-      console.log(`- ${d.id}: ${why}\n    ${d.question}\n    top: ${(d.top as string[])[0] ?? 'nothing'}${(d.answer as string[]).length ? `\n    said: ${(d.answer as string[])[0]}` : ''}`);
+    for (const { d, problem } of wrong) {
+      console.log(`- ${d.id}: ${problem}\n    ${d.question}\n    top: ${d.top[0] ?? 'nothing'}${d.answer.length ? `\n    said: ${d.answer[0]}` : ''}`);
     }
   }
   fs.writeFileSync(set === 'questions' ? 'eval-result.json' : `eval-result.${set}.json`, JSON.stringify({ ranAt: new Date().toISOString(), set, search: wordsOnly ? 'words-only' : 'words-and-meaning', model: embedder?.name ?? null, reranker: reranker?.name ?? null, ...total, summary, rows: detail }, null, 1));
