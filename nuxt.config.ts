@@ -1,6 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MODEL } from './engine/embed';
+import { MODEL_CACHE, WEIGHTS } from './engine/models';
+import { RERANK_MODEL } from './engine/rerank';
 
 // One page and a few server routes. Everything that decides an answer lives
 // in engine/, which knows nothing about Nuxt, so it can be tested on its own.
@@ -19,8 +22,8 @@ const standIn = fileURLToPath(new URL('./server/no-models.ts', import.meta.url))
 const leftOut = ['@electric-sql/pglite', '@electric-sql/pglite-pgvector', ...(withModels ? [] : ['@huggingface/transformers'])];
 
 const RUNTIME = path.join('node_modules', 'onnxruntime-node', 'bin');
-const CACHE = path.join('node_modules', '@huggingface', 'transformers', '.cache');
-const MODELS = ['Xenova/bge-small-en-v1.5', 'Xenova/ms-marco-MiniLM-L-6-v2'];
+// The model names and the folder they are kept in come from the engine, so the build and the code that loads them cannot disagree.
+const MODELS = [MODEL, RERANK_MODEL];
 
 /**
  * The runtime ships builds for five platforms, plus GPU libraries that are
@@ -50,9 +53,9 @@ function keepOnlyLinuxCpu(serverDir: string): void {
 /** Puts the downloaded models where the runtime looks first, so the function never fetches them. */
 function packModels(serverDir: string): void {
   for (const model of MODELS) {
-    const from = path.join(CACHE, model);
-    if (!fs.existsSync(path.join(from, 'onnx', 'model_quantized.onnx'))) throw new Error(`${model} has not been downloaded. Run \`npm run models\` first.`);
-    fs.cpSync(from, path.join(serverDir, CACHE, model), { recursive: true });
+    const from = path.join(MODEL_CACHE, model);
+    if (!fs.existsSync(path.join(from, WEIGHTS))) throw new Error(`${model} has not been downloaded. Run \`npm run models\` first.`);
+    fs.cpSync(from, path.join(serverDir, MODEL_CACHE, model), { recursive: true });
   }
 }
 

@@ -4,6 +4,9 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { MODEL } from './embed';
+import { MODEL_CACHE, WEIGHTS } from './models';
+import { RERANK_MODEL } from './rerank';
 
 /** Vercel refuses a function over 250 MB unpacked. This leaves room. */
 export const LIMIT_MB = 200;
@@ -11,10 +14,7 @@ export const LIMIT_MB = 200;
 const RUNTIME_BIN = 'node_modules/onnxruntime-node/bin';
 /** The two files 64-bit Linux loads, inside whichever folder the runtime's version keeps them in. */
 const RUNTIME_FILES = ['linux/x64/onnxruntime_binding.node', 'linux/x64/libonnxruntime.so.1'];
-const MODEL_FILES = [
-  'node_modules/@huggingface/transformers/.cache/Xenova/bge-small-en-v1.5/onnx/model_quantized.onnx',
-  'node_modules/@huggingface/transformers/.cache/Xenova/ms-marco-MiniLM-L-6-v2/onnx/model_quantized.onnx',
-];
+const MODEL_FILES = [MODEL, RERANK_MODEL].map((model) => `${MODEL_CACHE}/${model}/${WEIGHTS}`);
 
 export interface FunctionSize {
   mb: number;
