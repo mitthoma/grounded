@@ -42,7 +42,7 @@
     "@vitejs/plugin-vue": "^6.1.2",
     "@vitest/coverage-v8": "^5.1.2",
     "@vue/test-utils": "^2.6.0",
-    "h3": "^1.15.11",
+    "h3": "^2.1.1",
     "happy-dom": "^21.0.4",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3",
