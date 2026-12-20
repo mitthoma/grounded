@@ -2,7 +2,7 @@ import { answer, LIMITS, type Answer } from '../engine/answer';
 import { wordHashing } from '../engine/embed';
 import { judge, summarize, table, type Gold } from '../engine/eval';
 import { checkGrounded, MIN_SUPPORT } from '../engine/ground';
-import { answerEvents, around, sse } from '../engine/stream';
+import { answerEvents, around, shape, sse } from '../engine/stream';
 import type { Hit } from '../engine/store';
 
 const hit = (passageId: number, body: string, extra: Partial<Hit> = {}): Hit => ({
@@ -162,6 +162,46 @@ describe('stream', () => {
 
   test('a line break inside the data cannot start a new frame', () => {
     expect(sse('sentence', { text: 'one\n\nevent: done' })).toBe('event: sentence\ndata: {"text":"one\\n\\nevent: done"}\n\n');
+  });
+});
+
+describe('one answer as one object', () => {
+  const data = (frame: string) => JSON.parse(frame.split('\ndata: ')[1]);
+
+  test('an answered question carries its sentences with their quotes, the passages searched, and the check', async () => {
+    const hits = [hit(1, CHECKED, { similarity: 0.87654 }), hit(2, COST)];
+    const built = await answer('How is a host counted as post-quantum?', hits);
+    const out = shape(built, checkGrounded(built, (id) => hits.find((h) => h.passageId === id)?.body), hits);
+    expect(out.declined).toBeNull();
+    expect(out.search.passages.map((p) => p.similarity)).toEqual([0.877, null]);
+    expect(out.sentences.length).toBeGreaterThan(0);
+    for (const sentence of out.sentences) {
+      expect(sentence.verdict).toBe('quoted');
+      expect(sentence.citation.quote).toBe(sentence.text);
+      expect(hits.find((h) => h.passageId === sentence.citation.passageId)!.body).toContain(sentence.text);
+    }
+    expect(out.check).toEqual({ refused: false, grounded: true, rate: 1, sentences: out.sentences.length });
+    expect(JSON.parse(JSON.stringify(out))).toEqual(out);
+  });
+
+  test('a declined question says why, with no sentences', async () => {
+    const built = await answer('pasta recipes for dinner tonight', [hit(1, CHECKED)]);
+    const out = shape(built, checkGrounded(built, () => CHECKED), []);
+    expect(out.declined).toEqual({ why: 'nothing-close', missing: [] });
+    expect(out.sentences).toEqual([]);
+    expect(out.check).toEqual({ refused: true, grounded: true, rate: null, sentences: 0 });
+  });
+
+  test('the stream sends the same parts, in order, so both routes give the same answer', async () => {
+    for (const [question, hits] of [['How is a host counted as post-quantum?', [hit(1, CHECKED)]], ['pasta recipes for dinner tonight', [hit(1, CHECKED)]]] as const) {
+      const built = await answer(question, [...hits]);
+      const check = checkGrounded(built, () => CHECKED);
+      const out = shape(built, check, [...hits]);
+      const frames = [...answerEvents(built, check, [...hits])].map(data);
+      expect(frames[0]).toEqual(out.search);
+      expect(frames.at(-1)).toEqual(out.check);
+      expect(frames.slice(1, -1)).toEqual(out.declined ? [out.declined] : out.sentences);
+    }
   });
 });
 

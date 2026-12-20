@@ -5,13 +5,14 @@ let counter = 0;
 /**
  * A fresh, migrated database for one test file. On a laptop that is Postgres
  * running inside this process. When TEST_DATABASE_URL is set, as it is in CI,
- * it is a schema of its own on a real server, dropped afterwards.
+ * it is a schema of its own on a real server, dropped afterwards. With
+ * `migrated: false` it has no tables, like a database just attached.
  */
-export async function freshDb(): Promise<Database> {
+export async function freshDb({ migrated = true }: { migrated?: boolean } = {}): Promise<Database> {
   const url = process.env.TEST_DATABASE_URL;
   if (!url) {
     const db = await connectMemory();
-    await migrate(db);
+    if (migrated) await migrate(db);
     return db;
   }
   const admin = await connectPg(url);
@@ -22,7 +23,7 @@ export async function freshDb(): Promise<Database> {
   const scoped = new URL(url);
   scoped.searchParams.set('options', `-c search_path=${schema},public`);
   const db = await connectPg(scoped.toString());
-  await migrate(db);
+  if (migrated) await migrate(db);
   return {
     ...db,
     async close() {

@@ -24,7 +24,7 @@ export async function connectPg(url: string): Promise<Database> {
   if (!url) throw new Error('DATABASE_URL is not set.');
   const { default: pg } = await import('pg');
   // A serverless function may run as many copies at once, so each keeps few connections.
-  const pool = new pg.Pool({ connectionString: url, max: 2 });
+  const pool = new pg.Pool({ connectionString: withFullVerification(url), max: 2 });
   return {
     query: (text, params) => pool.query(text, params as unknown[]) as never,
     async transaction(work) {
@@ -44,6 +44,47 @@ export async function connectPg(url: string): Promise<Database> {
     close: () => pool.end(),
   };
 }
+
+/**
+ * The driver reads sslmode=require, prefer and verify-ca as verify-full today:
+ * the server's certificate and name are checked. Its next major version gives
+ * them their weaker libpq meaning, and it warns about that on every cold start.
+ * Saying verify-full outright keeps the check whichever version is installed.
+ * An address that asks for libpq's meanings on purpose, or names no sslmode,
+ * is left as it is.
+ */
+export function withFullVerification(url: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return url;
+  }
+  const mode = parsed.searchParams.get('sslmode');
+  if (!mode || !['require', 'prefer', 'verify-ca'].includes(mode) || parsed.searchParams.get('uselibpqcompat') === 'true') return url;
+  parsed.searchParams.set('sslmode', 'verify-full');
+  return parsed.toString();
+}
+
+/**
+ * Whether there is anything to quote. 'empty' when the tables have not been
+ * made yet, which is every new deployment until its first refresh, or when
+ * they hold no passages. Any other failure is thrown as it came: a database
+ * that is down is not an empty one.
+ */
+export async function readiness(db: Db): Promise<'ready' | 'empty'> {
+  try {
+    const { rows } = await db.query<{ loaded: boolean }>('select exists (select 1 from passages) as loaded');
+    return rows[0]?.loaded ? 'ready' : 'empty';
+  } catch (err) {
+    if (isMissingTable(err)) return 'empty';
+    throw err;
+  }
+}
+
+/** Postgres's code for "relation does not exist". Both drivers pass it through. */
+const UNDEFINED_TABLE = '42P01';
+const isMissingTable = (err: unknown): boolean => typeof err === 'object' && err !== null && (err as { code?: unknown }).code === UNDEFINED_TABLE;
 
 /**
  * Postgres inside this process, with pgvector. With no folder it is thrown

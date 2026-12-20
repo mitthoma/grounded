@@ -54,7 +54,7 @@ Needs Node 22.18 or newer. No database server and no key.
 
 ```bash
 npm ci
-npm test              # 83 tests, on a Postgres that runs inside Node
+npm test              # 98 tests, on a Postgres that runs inside Node
 npm run ingest        # fetch the documents, cut and embed them (downloads two models, about 60 MB, once)
 npm run eval          # score the first set; add `-- --set held-out` for the second
 npm run dev           # http://localhost:3000
@@ -62,13 +62,25 @@ npm run dev           # http://localhost:3000
 
 With no `DATABASE_URL`, the scripts and `npm run dev` keep a local database in `.data/`. Set `DATABASE_URL` to use a real Postgres with the pgvector extension.
 
+### Ask from a script
+
+The page reads the answer as a stream. A script or an agent can have it as one JSON object instead:
+
+```bash
+curl -G 'http://localhost:3000/api/answer' --data-urlencode 'question=How is a host counted as post-quantum?'
+```
+
+It has the same four parts the stream sends: `search` (the passages looked at), `declined` (why it declined, or null), `sentences` (each with its source, the exact quote and the text around it), and `check`. Same limits as the page: 400 characters, and 20 questions a minute from one address, counted across both routes.
+
 ## Deploy it
 
 1. Import this repo into Vercel as a new project. Leave every build setting alone: `vercel.json` names the build command.
 2. Attach a Postgres that has pgvector. Neon does, and its Vercel integration sets `DATABASE_URL`.
 3. Save the same database address as a repository secret named `DATABASE_URL`, then run the "Refresh the live database" workflow once from the Actions tab. It creates the tables, fetches the documents, and scores the result.
 
-Until step 2 is done, every API route answers 503 and says no database is connected.
+Until step 2 is done, every API route answers 503 and says no database is connected. Between step 2 and the first refresh, the database is there with nothing in it, and they answer 503 and say that instead.
+
+A Neon address ends in `sslmode=require`. The app hands the driver `verify-full` in its place, which is what the driver does with `require` today and stops doing in its next major version: the server's certificate stays checked either way.
 
 ### How the models fit in a function
 
@@ -95,7 +107,7 @@ After scoring, the workflow sends the figures to [platform](https://github.com/m
 | Where | What |
 |---|---|
 | `engine/` | Everything that decides an answer. Plain TypeScript, no framework, all of it under test. |
-| `server/` | Four routes: ask (a stream), the list of documents, health, and which search this deployment has. A small per-address limit on questions. |
+| `server/` | Five routes: ask (a stream), answer (the same, as one JSON object), the list of documents, health, and which search this deployment has. A small per-address limit on questions. |
 | `app/` | One Nuxt page. |
 | `db/migrations/` | Two tables: sources and passages. |
 | `corpus/sources.json` | What may be quoted, who published it, and on what terms. |
