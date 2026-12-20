@@ -6,13 +6,10 @@
 
 import { ask } from '../../engine/ask';
 import { shape } from '../../engine/stream';
-import { models, takeQuestion, useLoadedDatabase } from '../utils/engine';
+import { FAILED, models, startAnswer, takeQuestion, useLoadedDatabase } from '../utils/engine';
 
 export default defineEventHandler(async (event) => {
-  setResponseHeader(event, 'cache-control', 'no-store');
-  setResponseHeader(event, 'x-content-type-options', 'nosniff');
-
-  const who = getRequestIP(event, { xForwardedFor: true }) ?? 'unknown';
+  const who = startAnswer(event);
   const question = takeQuestion(who, getQuery(event).question);
   const db = await useLoadedDatabase();
 
@@ -21,7 +18,6 @@ export default defineEventHandler(async (event) => {
     return shape(out.answer, out.check, out.hits);
   } catch (err) {
     console.error(err);
-    // The reason stays in the log. A caller is told only that it failed.
-    throw createError({ statusCode: 500, statusMessage: 'Something went wrong on this end.' });
+    throw createError({ statusCode: 500, statusMessage: FAILED });
   }
 });

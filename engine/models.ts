@@ -19,6 +19,9 @@ export interface LoadOptions {
 /** The file every model here cannot run without. Its presence is the test for "already downloaded". */
 export const WEIGHTS = path.join('onnx', 'model_quantized.onnx');
 
+/** Where the runtime keeps downloaded models, from the project's folder. A built function carries its copy at the same place inside its own folder. */
+export const MODEL_CACHE = 'node_modules/@huggingface/transformers/.cache';
+
 export function isOnDisk(cacheDir: string | null | undefined, model: string): boolean {
   return Boolean(cacheDir) && fs.existsSync(path.join(cacheDir as string, model, WEIGHTS));
 }

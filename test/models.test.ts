@@ -1,7 +1,11 @@
+import { describe, expect, test, vi } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { isOnDisk, withModel, WEIGHTS, type LoadOptions } from '../engine/models';
+
+// When no runtime is passed in, the real one is imported. Here it is a stand-in that has downloaded nothing.
+vi.mock('@huggingface/transformers', () => ({ env: { cacheDir: null } }));
 
 type Runtime = Parameters<Parameters<typeof withModel>[1]>[0];
 
@@ -59,5 +63,23 @@ describe('where a model is loaded from', () => {
     let tries = 0;
     await expect(withModel('Some/model', async () => { tries++; throw new Error('The models are not part of this deployment.'); }, runtime(null))).rejects.toThrow('not part of this deployment');
     expect(tries).toBe(1);
+  });
+});
+
+describe('where a model is loaded from, with the runtime as installed', () => {
+  test('with no runtime passed in, the installed one is used, and a model it has not downloaded may be fetched', async () => {
+    const seen: LoadOptions[] = [];
+    const out = await withModel('Some/model', async (t, options) => {
+      seen.push(options);
+      return (t as unknown as { env: { cacheDir: unknown } }).env.cacheDir;
+    });
+    expect(out).toBeNull();
+    expect(seen).toEqual([{ dtype: 'q8', local_files_only: false }]);
+  });
+
+  test('a runtime with no env at all is treated as having nothing on disk', async () => {
+    const seen: boolean[] = [];
+    await withModel('Some/model', async (_t, options) => { seen.push(options.local_files_only); return 1; }, {} as Runtime);
+    expect(seen).toEqual([false]);
   });
 });

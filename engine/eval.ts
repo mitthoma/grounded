@@ -48,6 +48,20 @@ export function judge(gold: Gold, seen: Observed): Row {
   };
 }
 
+/**
+ * What went wrong with one question, in a few words, or null if nothing did.
+ * An answerable question goes wrong by declining, by not finding the right
+ * passage in the top five, or by citing none of the places that hold the
+ * answer. An unanswerable one goes wrong by being answered.
+ */
+export function mistake(row: Row): string | null {
+  if (!row.answerable) return row.refused ? null : 'answered a question it should have declined';
+  if (row.refused) return 'declined a question it could answer';
+  if (row.firstRelevant === null || row.firstRelevant > 5) return 'right passage not in the top five';
+  if (row.relevantCitations === 0) return 'answered from the wrong place';
+  return null;
+}
+
 export interface Summary {
   questions: number;
   answerable: number;

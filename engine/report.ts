@@ -1,12 +1,15 @@
 // Turns the two score files into the one report the platform keeps, so a
 // score that slides over a month can be seen. See mitthoma/platform.
 
+import type { Summary } from './eval';
+
 export interface ScoreFile {
   ranAt: string;
   set: string;
   passages: number;
   sources: number;
-  summary: Record<string, number | null>;
+  /** What summarize() gave, read back from the file. */
+  summary: Partial<Record<keyof Summary, number | null>>;
 }
 
 export interface Report {
@@ -19,7 +22,8 @@ export interface Report {
   note?: string;
 }
 
-const KEPT = ['recallAt1', 'recallAt5', 'meanReciprocalRank', 'answered', 'citationPrecision', 'grounded', 'declinedWhenItShould'];
+/** The figures sent. Typed against the summary, so renaming a figure there cannot quietly stop it being sent. */
+const KEPT: Array<keyof Summary> = ['recallAt1', 'recallAt5', 'meanReciprocalRank', 'answered', 'citationPrecision', 'grounded', 'declinedWhenItShould'];
 
 /**
  * One report from whichever score files exist. Figures from the first set

@@ -1,3 +1,4 @@
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { chunk } from '../engine/chunk';
 import { readiness, withFullVerification, type Database, type Db } from '../engine/db';
 import { saveSource } from '../engine/store';

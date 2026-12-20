@@ -1,7 +1,8 @@
+import { describe, expect, test } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { checkFunction } from '../engine/function-size';
+import { checkFunction, LIMIT_MB, runtimeFolder } from '../engine/function-size';
 
 const MODELS = ['Xenova/bge-small-en-v1.5', 'Xenova/ms-marco-MiniLM-L-6-v2'];
 
@@ -53,5 +54,55 @@ describe('the size check on the built function', () => {
     expect(out.missing).toEqual([]);
     expect(out.mb).toBeGreaterThan(1);
     expect(out.over).toBe(true);
+  });
+});
+
+describe('the size check, at the edges', () => {
+  test('a build with no runtime folder at all names the files under "*"', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'grounded-function-'));
+    const dir = path.join(root, 'functions', '__fallback.func');
+    fs.mkdirSync(dir, { recursive: true });
+    expect(runtimeFolder(dir)).toBe('*');
+    const out = checkFunction(dir);
+    expect(out.missing).toContain('node_modules/onnxruntime-node/bin/*/linux/x64/onnxruntime_binding.node');
+    expect(out.missing).toContain('../../config.json');
+    expect(out.parts).toEqual([]);
+    expect(out.over).toBe(false);
+  });
+
+  test('of several runtime folders, the one holding the most files is named', () => {
+    const dir = built({ runtime: 'napi-v6' });
+    const partial = path.join(dir, 'node_modules/onnxruntime-node/bin/napi-v3/linux/x64');
+    fs.mkdirSync(partial, { recursive: true });
+    fs.writeFileSync(path.join(partial, 'onnxruntime_binding.node'), 'x');
+    // A stray file beside the folders is not a folder.
+    fs.writeFileSync(path.join(dir, 'node_modules/onnxruntime-node/bin/README'), 'x');
+    expect(runtimeFolder(dir)).toBe('napi-v6');
+  });
+
+  test('with only partial folders, the fullest is named, so the report says which file is missing', () => {
+    const dir = built({ runtime: 'napi-v8' });
+    fs.rmSync(path.join(dir, 'node_modules/onnxruntime-node/bin/napi-v8/linux/x64/libonnxruntime.so.1'));
+    fs.mkdirSync(path.join(dir, 'node_modules/onnxruntime-node/bin/napi-v1'), { recursive: true });
+    expect(runtimeFolder(dir)).toBe('napi-v8');
+  });
+
+  test('a link inside the build counts for nothing, and the largest packages are listed biggest first, four at most', () => {
+    const dir = built();
+    for (const [name, size] of [['a', 3], ['b', 1], ['c', 4], ['d', 2], ['e', 5]] as const) {
+      fs.mkdirSync(path.join(dir, 'node_modules', name), { recursive: true });
+      fs.writeFileSync(path.join(dir, 'node_modules', name, 'f'), Buffer.alloc(size * 1024 * 1024));
+    }
+    fs.symlinkSync(path.join(dir, 'node_modules', 'e'), path.join(dir, 'node_modules', 'link'));
+    const out = checkFunction(dir);
+    expect(out.parts.map((p) => p.name)).toEqual(['e', 'c', 'a', 'd']);
+    expect(out.parts[0]!.mb).toBeCloseTo(5, 1);
+    expect(out.mb).toBeGreaterThan(15);
+    expect(out.mb).toBeLessThan(15.1);
+    expect(out.over).toBe(false);
+  });
+
+  test('the default limit is the one the script reports', () => {
+    expect(LIMIT_MB).toBe(200);
   });
 });

@@ -1,3 +1,4 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { Database } from '../engine/db';
 import { wordHashing, type Embedder } from '../engine/embed';
 import { ingest, validateList, type Listed } from '../engine/ingest';

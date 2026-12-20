@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.engine.json",
   "compilerOptions": { "noUncheckedIndexedAccess": false },
-  "include": ["engine", "test", "server/utils/limiter.ts"]
+  "include": ["engine", "scripts", "server", "test", "e2e", "vitest.config.ts", "playwright.config.ts"]
 }
