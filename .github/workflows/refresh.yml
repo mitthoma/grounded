@@ -76,7 +76,7 @@ jobs:
           DATABASE_URL: ''
         run: npm run report -- ${{ job.status == 'success' && '--ok' || '' }}
       - if: always() && steps.ready.outputs.yes == 'true'
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: live-eval-results
           path: eval-result*.json

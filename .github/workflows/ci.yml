@@ -64,7 +64,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       # Fails if coverage falls under the thresholds in vitest.config.ts.
       - run: npx vitest run --coverage --reporter=default --reporter=github-actions
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: coverage
@@ -119,7 +119,7 @@ jobs:
       # The plain production build, which searches by words alone. The real models are exercised by the next job.
       - run: npm run build
       - run: npm run test:e2e
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report
@@ -169,7 +169,7 @@ jobs:
       - run: npm run eval -- --set held-out --check
       # What Vercel runs: the build with both models packed in. Fails if it is over the size a function may be.
       - run: npm run build:function
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: eval-results
