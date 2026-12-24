@@ -167,6 +167,32 @@ jobs:
       # Fails if a figure is under its floor in evals/floor.json.
       - run: npm run eval -- --check
       - run: npm run eval -- --set held-out --check
+      # On a pull request: main's code scores the same questions against the same documents, in a database of its
+      # own, and each question is compared with itself. Fails if this change broke more questions than it fixed by
+      # more than chance would (engine/compare.ts). The comparison lands in the job summary either way.
+      - name: Score main the same way
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/grounded_base
+        run: |
+          node -e "const {Client}=require('pg'); const c=new Client({connectionString:'postgres://postgres:postgres@localhost:5432/grounded'}); c.connect().then(()=>c.query('create database grounded_base')).then(()=>c.end())"
+          git fetch --no-tags --depth=1 origin "$BASE_REF"
+          git worktree add ../base FETCH_HEAD
+          cd ../base
+          npm ci --no-audit --no-fund
+          mkdir -p node_modules/@huggingface/transformers
+          cp -r "$GITHUB_WORKSPACE/node_modules/@huggingface/transformers/.cache" node_modules/@huggingface/transformers/ 2>/dev/null || true
+          npm run ingest
+          npm run eval
+          npm run eval -- --set held-out
+      - name: Compare with main, question by question
+        if: github.event_name == 'pull_request'
+        run: |
+          status=0
+          npm run eval:diff -- ../base/eval-result.json eval-result.json --gate || status=1
+          npm run eval:diff -- ../base/eval-result.held-out.json eval-result.held-out.json --gate || status=1
+          exit $status
       # What Vercel runs: the build with both models packed in. Fails if it is over the size a function may be.
       - run: npm run build:function
       - uses: actions/upload-artifact@v7

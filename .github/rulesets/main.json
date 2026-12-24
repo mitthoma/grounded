@@ -4,13 +4,19 @@
   "enforcement": "active",
   "conditions": {
     "ref_name": {
-      "include": ["~DEFAULT_BRANCH"],
+      "include": [
+        "~DEFAULT_BRANCH"
+      ],
       "exclude": []
     }
   },
   "rules": [
-    { "type": "deletion" },
-    { "type": "non_fast_forward" },
+    {
+      "type": "deletion"
+    },
+    {
+      "type": "non_fast_forward"
+    },
     {
       "type": "pull_request",
       "parameters": {
@@ -26,16 +32,29 @@
       "parameters": {
         "strict_required_status_checks_policy": false,
         "required_status_checks": [
-          { "context": "Typecheck", "integration_id": 15368 },
-          { "context": "Unit tests", "integration_id": 15368 },
-          { "context": "Build", "integration_id": 15368 },
-          { "context": "E2E", "integration_id": 15368 },
-          { "context": "Ingest and score, on a real server with the real models", "integration_id": 15368 }
+          {
+            "context": "Typecheck",
+            "integration_id": 15368
+          },
+          {
+            "context": "Unit tests",
+            "integration_id": 15368
+          },
+          {
+            "context": "Build",
+            "integration_id": 15368
+          },
+          {
+            "context": "E2E",
+            "integration_id": 15368
+          },
+          {
+            "context": "Ingest and score, on a real server with the real models",
+            "integration_id": 15368
+          }
         ]
       }
     }
   ],
-  "bypass_actors": [
-    { "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always" }
-  ]
+  "bypass_actors": []
 }

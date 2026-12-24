@@ -40,6 +40,8 @@ With no models, searching by words alone, the held-out set gives: right passage 
 
 CI runs both sets on every pull request and fails if a figure falls under its floor in `evals/floor.json`.
 
+Floors miss a change that breaks five questions and stays above all of them, and they make a fuss when one question flips on a set this small. So a pull request is also scored against main: main's code ingests the same documents into a database of its own, answers the same questions, and each question is paired with itself. The job summary lists what broke and what got fixed. It fails when more broke than got fixed and the split is lopsided enough that a change as likely to help as hurt would land there less than 5% of the time (an exact McNemar test, `engine/compare.ts`). Five broken and none fixed fails. Three doesn't, and gets read instead. `npm run eval:diff -- main.json mine.json` does the same on a laptop.
+
 ## What it does not do
 
 - **It does not write.** An answer is one to three quoted sentences. It will not summarise, combine two passages into one thought, or answer "how many" by counting.

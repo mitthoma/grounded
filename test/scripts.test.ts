@@ -41,6 +41,7 @@ vi.mock('../engine/ingest', async (importOriginal) => {
 
 const SCRIPTS = {
   eval: () => import('../scripts/eval'),
+  'eval-diff': () => import('../scripts/eval-diff'),
   'function-size': () => import('../scripts/function-size'),
   ingest: () => import('../scripts/ingest'),
   migrate: () => import('../scripts/migrate'),
@@ -262,6 +263,37 @@ describe('npm run eval', () => {
     expect(ran.error?.message).toBe('The database has no passages. Run `npm run ingest` first.');
     expect(borrowed.closed).toBe(1);
     await empty.close();
+  });
+});
+
+describe('npm run eval:diff', () => {
+  const row = (id: string, refused: boolean) => ({ id, answerable: true, firstRelevant: 1, refused, citations: refused ? 0 : 1, relevantCitations: refused ? 0 : 1, groundedRate: refused ? null : 1 });
+  const write = (dir: string, name: string, set: string, refused: boolean) => {
+    const file = path.join(dir, name);
+    fs.writeFileSync(file, JSON.stringify({ set, summary: { recallAt1: 1 }, rows: ['a', 'b', 'c', 'd', 'e'].map((id) => row(id, refused)) }));
+    return file;
+  };
+
+  test('prints the comparison, writes it to the job summary, and with --gate fails a change that broke five questions', async () => {
+    const dir = tmp('diff');
+    const good = write(dir, 'main.json', 'questions', false);
+    const bad = write(dir, 'pr.json', 'questions', true);
+    const summary = path.join(dir, 'summary.md');
+    vi.stubEnv('GITHUB_STEP_SUMMARY', summary);
+    const plain = await run('eval-diff', [good, bad]);
+    expect(plain.out).toContain('**Worse.** 5 question(s) broke');
+    expect(plain.exitCodes).toEqual([]);
+    expect(fs.readFileSync(summary, 'utf8')).toContain('### questions');
+    expect((await run('eval-diff', [good, bad, '--gate'])).exitCodes).toEqual([1]);
+    expect((await run('eval-diff', [good, good, '--gate'])).exitCodes).toEqual([]);
+  });
+
+  test('refuses without two files, or with files from different sets', async () => {
+    const dir = tmp('diff-bad');
+    expect((await run('eval-diff', [])).exitCodes).toEqual([2]);
+    const mixed = await run('eval-diff', [write(dir, 'a.json', 'questions', false), write(dir, 'b.json', 'held-out', false)]);
+    expect(mixed.err).toContain('different sets');
+    expect(mixed.exitCodes).toEqual([2]);
   });
 });
 
