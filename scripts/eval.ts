@@ -23,6 +23,8 @@ interface Detail extends Row {
   why: string | null;
   missing: string[];
   answer: string[];
+  /** Each sentence of the answer with the source and section it was quoted from, so a person can judge it without the database. */
+  quotes: Array<{ text: string; source: string; heading: string }>;
 }
 
 const set = (process.argv.includes('--set') ? process.argv[process.argv.indexOf('--set') + 1] : undefined) ?? 'questions';
@@ -42,7 +44,7 @@ try {
     const out = await ask(db, g.question, { embedder, reranker });
     const row = judge(g, { hits: out.hits, refused: out.answer.refused, citations: out.answer.citations, groundedRate: out.check.rate });
     rows.push(row);
-    detail.push({ ...row, question: g.question, topSimilarity: out.hits.reduce((m, h) => Math.max(m, h.similarity ?? -1), -1), top: out.hits.slice(0, 3).map((h) => `${h.sourceId} | ${h.heading}`), why: out.answer.declined?.why ?? null, missing: out.answer.declined?.missing ?? [], answer: out.answer.segments.map((s) => s.text) });
+    detail.push({ ...row, question: g.question, topSimilarity: out.hits.reduce((m, h) => Math.max(m, h.similarity ?? -1), -1), top: out.hits.slice(0, 3).map((h) => `${h.sourceId} | ${h.heading}`), why: out.answer.declined?.why ?? null, missing: out.answer.declined?.missing ?? [], answer: out.answer.segments.map((s) => s.text), quotes: out.answer.segments.map((s) => { const c = out.answer.citations.find((x) => x.n === s.citation); return { text: s.text, source: c?.sourceId ?? '', heading: c?.heading ?? '' }; }) });
   }
   const summary = summarize(rows);
   console.log(`${where}: ${total.sources} sources, ${total.passages} passages. Set: ${set}. Search by ${wordsOnly ? 'words only' : `words and meaning (${embedder!.name})`}${reranker ? `, reordered by ${reranker.name}` : ''}.\n`);
